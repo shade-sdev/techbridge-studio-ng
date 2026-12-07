@@ -1,0 +1,76 @@
+@let p = product();
+<article
+  class="glass-panel relative flex h-full flex-col justify-between gap-gutter-md rounded-lg p-gutter-md transition duration-state-change ease-state-change focus-within:border-primary/60 hover:border-primary/50"
+>
+  <div class="flex flex-col gap-gutter-md">
+    <div class="relative">
+      <app-product-visual
+        class="aspect-[4/3] w-full rounded-md"
+        [imageUrl]="p.image?.url ?? null"
+        [alt]="p.image?.alt || p.name"
+        [icon]="p.category?.icon ?? 'deployed_code'"
+        [priority]="priority()"
+      />
+      @if (p.badge) {
+        <span class="absolute top-gutter-sm left-gutter-sm inline-flex items-center gap-1 rounded-full bg-surface-container-lowest/90 px-2.5 py-0.5 text-label-md text-on-surface backdrop-blur-md">
+          <span class="size-1.5 rounded-full bg-signal-orange" aria-hidden="true"></span>
+          {{ p.badge }}
+        </span>
+      }
+    </div>
+
+    <header class="flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <span class="font-mono text-mono-md text-on-surface-variant">{{ p.sku }}</span>
+        <app-stock-badge [stock]="p.stock" [lowStockThreshold]="p.lowStockThreshold" />
+      </div>
+      @switch (headingLevel()) {
+        @case (2) {
+          <h2 class="text-title-lg text-heading">
+            <a [routerLink]="['/products', p.slug]" class="focus-ring rounded-sm after:absolute after:inset-0 after:content-['']">{{ p.name }}</a>
+          </h2>
+        }
+        @default {
+          <h3 class="text-title-lg text-heading">
+            <a [routerLink]="['/products', p.slug]" class="focus-ring rounded-sm after:absolute after:inset-0 after:content-['']">{{ p.name }}</a>
+          </h3>
+        }
+      }
+      @if (p.tagline) {
+        <p class="line-clamp-2 text-body-sm text-on-surface-variant">{{ p.tagline }}</p>
+      }
+    </header>
+  </div>
+
+  <footer class="flex items-center justify-between gap-gutter-sm border-t border-outline-variant/40 pt-gutter-sm">
+    <span class="flex items-baseline gap-gutter-sm">
+      <span class="font-headline text-title-lg text-heading tabular-nums">
+        @if (p.hasOptions) {
+          <span class="text-body-sm text-on-surface-variant">From </span>
+        }
+        {{ p.priceCents | money }}
+      </span>
+      @if (p.compareAtCents && p.compareAtCents > p.priceCents) {
+        <s class="text-body-sm text-on-surface-variant tabular-nums"><span class="sr-only">Was </span>{{ p.compareAtCents | money }}</s>
+      }
+    </span>
+
+    <!-- z-10 lifts the action above the card-wide link overlay -->
+    @if (p.hasOptions) {
+      <a
+        [routerLink]="['/products', p.slug]"
+        class="focus-ring relative z-10 inline-flex items-center rounded-full border border-outline-variant bg-surface-container-lowest/80 px-gutter-md py-2 text-label-md text-heading transition duration-state-change hover:bg-surface-container-low"
+        >Choose options<span class="sr-only"> for {{ p.name }}</span></a
+      >
+    } @else {
+      <button
+        type="button"
+        (click)="addToCart()"
+        [disabled]="soldOut()"
+        class="focus-ring relative z-10 inline-flex items-center rounded-full bg-primary px-gutter-md py-2 text-label-md text-on-primary transition duration-state-change hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant"
+      >
+        {{ soldOut() ? 'Sold out' : 'Add to Cart' }}<span class="sr-only">: {{ p.name }}</span>
+      </button>
+    }
+  </footer>
+</article>

@@ -1,0 +1,100 @@
+<!-- Status tabs -->
+<nav aria-label="Filter orders by status" class="-mx-page-margin-mobile overflow-x-auto px-page-margin-mobile sm:mx-0 sm:px-0">
+  <ul class="flex gap-gutter-xs">
+    @for (tab of statusTabs; track tab.label) {
+      <li>
+        <a
+          routerLink="."
+          [queryParams]="{ status: tab.value, page: null }"
+          queryParamsHandling="merge"
+          [attr.aria-current]="(status() ?? null) === tab.value ? 'page' : null"
+          class="focus-ring inline-flex rounded-full border px-gutter-md py-1.5 text-label-lg whitespace-nowrap transition duration-state-change"
+          [class]="(status() ?? null) === tab.value
+            ? 'border-primary bg-primary text-on-primary'
+            : 'border-outline-variant bg-surface-container-lowest/70 text-on-surface-variant hover:text-heading'"
+          >{{ tab.label }}</a
+        >
+      </li>
+    }
+  </ul>
+</nav>
+
+<!-- Search + payment -->
+<div class="flex flex-col gap-gutter-sm sm:flex-row sm:flex-wrap sm:items-end">
+  <form [formRoot]="searchForm" role="search" class="sm:w-80">
+    <label for="orders-search" class="mb-gutter-sm block text-label-md text-on-surface-variant">Search</label>
+    <div class="relative flex items-center">
+      <span class="material-symbols-outlined pointer-events-none absolute left-3 text-title-lg text-on-surface-variant" aria-hidden="true">search</span>
+      <input
+        id="orders-search"
+        type="search"
+        enterkeyhint="search"
+        placeholder="Order number, customer, email or company"
+        [formField]="searchForm.q"
+        class="w-full rounded-full border border-outline-variant bg-surface-container-lowest/80 py-2 pr-gutter-md pl-10 text-body-md text-on-surface placeholder:text-on-surface-variant transition duration-state-change focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+      />
+    </div>
+    @if (searchForm.q().invalid()) {
+      <p class="mt-gutter-xs text-body-sm text-error">{{ searchForm.q().errors()[0]?.message }}</p>
+    }
+  </form>
+  <div class="flex flex-col gap-gutter-sm">
+    <label for="orders-payment" class="text-label-md text-on-surface-variant">Payment</label>
+    <select
+      id="orders-payment"
+      (change)="filterPayment($event)"
+      class="rounded-full border border-outline-variant bg-surface-container-lowest/80 py-2 pr-8 pl-gutter-md text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+    >
+      <option value="" [selected]="!payment()">Any payment status</option>
+      @for (p of paymentOptions; track p[0]) {
+        <option [value]="p[0]" [selected]="payment() === p[0]">{{ p[1] }}</option>
+      }
+    </select>
+  </div>
+  @if (hasFilters()) {
+    <button type="button" (click)="clearFilters()" class="focus-ring rounded-full px-gutter-md py-2 text-label-lg text-primary hover:underline">
+      Clear filters
+    </button>
+  }
+  @if (auth.canEdit()) {
+    <a
+      routerLink="/admin/orders/new"
+      class="focus-ring inline-flex items-center justify-center gap-gutter-sm self-start rounded-full bg-primary px-gutter-lg py-2.5 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90 sm:ml-auto sm:self-auto"
+    >
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+      New Order
+    </a>
+  }
+</div>
+
+@if (list.isLoading() && !list.hasValue()) {
+  <div class="glass-panel flex flex-col gap-gutter-sm rounded-lg p-gutter-lg" aria-busy="true" aria-label="Loading orders">
+    @for (s of [1, 2, 3, 4, 5]; track s) {
+      <div class="h-14 animate-pulse rounded-md bg-surface-container-high/60"></div>
+    }
+  </div>
+} @else if (list.error()) {
+  <div role="alert" class="glass-panel flex flex-wrap items-center justify-between gap-gutter-md rounded-lg p-gutter-lg">
+    <p class="text-title-md text-on-surface">Couldn't load orders</p>
+    <button type="button" (click)="list.reload()" class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low">
+      Retry
+    </button>
+  </div>
+} @else if (orders().length === 0) {
+  <section class="glass-panel flex flex-col items-start gap-gutter-md rounded-lg p-gutter-xl">
+    <span class="material-symbols-outlined text-headline-lg text-primary" aria-hidden="true">receipt_long</span>
+    <h2 class="font-headline text-headline-sm text-heading">{{ hasFilters() ? 'No orders match these filters' : 'No orders yet' }}</h2>
+    @if (hasFilters()) {
+      <button type="button" (click)="clearFilters()" class="focus-ring rounded-sm text-label-lg text-primary underline">Clear filters</button>
+    } @else {
+      <p class="text-body-md text-on-surface-variant">Orders placed in the store appear here.</p>
+    }
+  </section>
+} @else {
+  <div class="glass-panel overflow-hidden rounded-lg" [attr.aria-busy]="list.isLoading()">
+    <app-order-table [orders]="orders()" />
+  </div>
+  @if (list.hasValue()) {
+    <app-pager label="Order pages" [page]="list.value().page" [pageSize]="list.value().pageSize" [total]="list.value().total" (pageChange)="goToPage($event)" />
+  }
+}

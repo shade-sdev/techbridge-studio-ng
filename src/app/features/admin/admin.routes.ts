@@ -1,0 +1,82 @@
+import { Routes } from '@angular/router';
+import { guestGuard, staffGuard } from '../../core/guards/auth.guard';
+import { unsavedChangesGuard } from '../../core/guards/unsaved-changes.guard';
+
+export const adminRoutes: Routes = [
+  {
+    path: 'login',
+    title: 'Sign in',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./login/login').then((m) => m.Login),
+  },
+  {
+    path: '',
+    canActivate: [staffGuard],
+    loadComponent: () => import('./admin-layout/admin-layout').then((m) => m.AdminLayout),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Operations overview',
+        loadComponent: () => import('./overview/overview').then((m) => m.Overview),
+      },
+      {
+        path: 'orders',
+        title: 'Orders',
+        loadComponent: () => import('./orders/orders').then((m) => m.Orders),
+      },
+      {
+        path: 'orders/new',
+        title: 'New order',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./order-editor/order-editor').then((m) => m.OrderEditor),
+      },
+      {
+        path: 'orders/:id/edit',
+        title: 'Edit order',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./order-editor/order-editor').then((m) => m.OrderEditor),
+      },
+      {
+        path: 'orders/:id',
+        title: 'Order',
+        loadComponent: () => import('./order-detail/order-detail').then((m) => m.OrderDetail),
+      },
+      {
+        path: 'inventory',
+        title: 'Inventory',
+        loadComponent: () => import('./inventory/inventory').then((m) => m.Inventory),
+      },
+      {
+        path: 'inventory/new',
+        title: 'Add product',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./product-editor/product-editor').then((m) => m.ProductEditor),
+      },
+      {
+        path: 'inventory/:id',
+        title: 'Edit product',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./product-editor/product-editor').then((m) => m.ProductEditor),
+      },
+      {
+        path: 'categories',
+        title: 'Categories',
+        loadComponent: () => import('./categories/categories').then((m) => m.Categories),
+      },
+      {
+        path: 'categories/new',
+        title: 'Add category',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./category-editor/category-editor').then((m) => m.CategoryEditor),
+      },
+      {
+        path: 'categories/:id',
+        title: 'Edit category',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./category-editor/category-editor').then((m) => m.CategoryEditor),
+      },
+      { path: '**', redirectTo: '' },
+    ],
+  },
+];

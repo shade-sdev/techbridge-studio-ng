@@ -1,0 +1,199 @@
+<a routerLink="/admin/orders" class="focus-ring inline-flex items-center gap-gutter-xs self-start rounded-sm text-label-lg text-on-surface-variant hover:text-heading">
+  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+  Orders
+</a>
+
+@if (order.isLoading() && !order.hasValue()) {
+  <div class="grid gap-gutter-lg lg:grid-cols-12" aria-busy="true" aria-label="Loading order">
+    <div class="glass-panel h-80 animate-pulse rounded-lg lg:col-span-8"></div>
+    <div class="glass-panel h-80 animate-pulse rounded-lg lg:col-span-4"></div>
+  </div>
+} @else if (order.error()) {
+  <section class="glass-panel flex flex-col items-start gap-gutter-md rounded-lg p-gutter-xl">
+    <span class="material-symbols-outlined text-headline-lg text-error" aria-hidden="true">search_off</span>
+    <h2 class="font-headline text-headline-sm text-heading">We couldn't load this order</h2>
+    <p class="text-body-md text-on-surface-variant">Check the link, or try again.</p>
+    <button type="button" (click)="order.reload()" class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low">
+      Retry
+    </button>
+  </section>
+} @else if (order.hasValue()) {
+  @let o = order.value();
+
+  <div class="flex flex-wrap items-end justify-between gap-gutter-md">
+    <div class="flex flex-col gap-gutter-sm">
+      <h2 class="font-mono text-headline-sm text-heading sm:text-headline-md">{{ o.orderNumber }}</h2>
+      <p class="text-body-md text-on-surface-variant">Placed {{ o.createdAt | date: 'MMM d, y, h:mm a' }}</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-gutter-sm">
+      <div class="flex flex-wrap gap-gutter-xs">
+        <app-status-pill [tone]="statusTones[o.status]">{{ statusLabels[o.status] }}</app-status-pill>
+        <app-status-pill [tone]="paymentTones[o.paymentStatus]">{{ paymentLabels[o.paymentStatus] }}</app-status-pill>
+      </div>
+      @if (auth.canEdit()) {
+        <a
+          [routerLink]="['/admin/orders', o.id, 'edit']"
+          class="focus-ring inline-flex items-center gap-gutter-sm rounded-full border border-outline-variant px-gutter-md py-2 text-label-lg text-heading transition duration-state-change hover:bg-surface-container-low"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span>
+          Edit order
+        </a>
+      }
+    </div>
+  </div>
+
+  @if (auth.canEdit() && actions().length) {
+    <section aria-labelledby="actions-title" class="glass-panel flex flex-col gap-gutter-md rounded-lg p-gutter-lg">
+      <h3 id="actions-title" class="text-label-lg text-on-surface-variant">Next steps</h3>
+      <div class="flex flex-wrap gap-gutter-sm">
+        @for (a of actions(); track a.label) {
+          <button
+            type="button"
+            (click)="run(a)"
+            [disabled]="busy()"
+            class="focus-ring inline-flex items-center gap-gutter-sm rounded-full px-gutter-lg py-2.5 text-label-lg transition duration-state-change disabled:cursor-not-allowed disabled:opacity-60"
+            [class]="a.style === 'primary'
+              ? 'bg-primary text-on-primary shadow-sm hover:bg-primary/90'
+              : a.style === 'danger'
+                ? 'border border-error/60 text-error hover:bg-error-container/60'
+                : 'border border-outline-variant text-heading hover:bg-surface-container-low'"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">{{ a.icon }}</span>
+            {{ a.label }}
+          </button>
+        }
+      </div>
+    </section>
+  }
+
+  <div class="grid items-start gap-gutter-lg lg:grid-cols-12">
+    <!-- Items -->
+    <section aria-labelledby="items-title" class="glass-panel flex flex-col gap-gutter-md rounded-lg p-gutter-lg lg:col-span-8">
+      <h3 id="items-title" class="font-headline text-title-lg text-heading">Items</h3>
+      <ul class="flex flex-col divide-y divide-outline-variant/40">
+        @for (item of o.items; track $index) {
+          <li class="flex items-start justify-between gap-gutter-md py-3">
+            <div class="flex min-w-0 flex-col gap-0.5">
+              @if (item.productId) {
+                <a [routerLink]="['/admin/inventory', item.productId]" class="focus-ring rounded-sm text-title-md text-heading hover:text-primary hover:underline">{{ item.name }}</a>
+              } @else {
+                <span class="text-title-md text-heading">{{ item.name }}</span>
+              }
+              <span class="font-mono text-mono-md text-on-surface-variant">{{ item.sku }}</span>
+              @if (item.options.length) {
+                <span class="text-body-sm text-on-surface-variant">{{ optionsText(item.options) }}</span>
+              }
+              <span class="text-body-sm text-on-surface-variant tabular-nums">{{ item.quantity }} × {{ item.unitPriceCents | money }}</span>
+            </div>
+            <span class="text-title-md text-heading tabular-nums">{{ item.lineTotalCents | money }}</span>
+          </li>
+        }
+      </ul>
+      <dl class="flex flex-col gap-gutter-xs border-t border-outline-variant/60 pt-gutter-md text-body-md">
+        <div class="flex justify-between"><dt class="text-on-surface-variant">Subtotal</dt><dd class="tabular-nums">{{ o.subtotalCents | money }}</dd></div>
+        <div class="flex justify-between">
+          <dt class="text-on-surface-variant">Shipping</dt>
+          <dd class="tabular-nums">{{ o.shippingCents ? (o.shippingCents | money) : 'Free' }}</dd>
+        </div>
+        @if (o.taxCents) {
+          <div class="flex justify-between"><dt class="text-on-surface-variant">Tax</dt><dd class="tabular-nums">{{ o.taxCents | money }}</dd></div>
+        }
+        <div class="flex justify-between pt-gutter-xs text-title-lg text-heading">
+          <dt>Total</dt><dd class="tabular-nums">{{ o.totalCents | money }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="flex flex-col gap-gutter-lg lg:col-span-4">
+      <!-- Customer -->
+      <section aria-labelledby="customer-title" class="glass-panel flex flex-col gap-gutter-sm rounded-lg p-gutter-lg">
+        <h3 id="customer-title" class="font-headline text-title-lg text-heading">Customer</h3>
+        <p class="text-body-md text-heading">{{ o.customerName }}</p>
+        @if (o.company) {
+          <p class="text-body-md text-on-surface-variant">{{ o.company }}</p>
+        }
+        <a [href]="'mailto:' + o.customerEmail" class="focus-ring self-start rounded-sm text-body-md break-all text-primary hover:underline">{{ o.customerEmail }}</a>
+        @if (o.customerPhone) {
+          <a [href]="'tel:' + o.customerPhone" class="focus-ring self-start rounded-sm text-body-md text-primary hover:underline">{{ o.customerPhone }}</a>
+        }
+      </section>
+
+      <!-- Shipping -->
+      <section aria-labelledby="ship-title" class="glass-panel flex flex-col gap-gutter-sm rounded-lg p-gutter-lg">
+        <h3 id="ship-title" class="font-headline text-title-lg text-heading">Ship to</h3>
+        <address class="text-body-md text-on-surface not-italic">
+          {{ o.shippingAddress.line1 }}<br />
+          @if (o.shippingAddress.line2) {
+            {{ o.shippingAddress.line2 }}<br />
+          }
+          {{ o.shippingAddress.city }}@if (o.shippingAddress.region) {, {{ o.shippingAddress.region }}}
+          @if (o.shippingAddress.postalCode) {
+            {{ o.shippingAddress.postalCode }}
+          }<br />
+          {{ o.shippingAddress.country }}
+        </address>
+      </section>
+
+      <!-- Payment + timeline -->
+      <section aria-labelledby="payment-title" class="glass-panel flex flex-col gap-gutter-sm rounded-lg p-gutter-lg">
+        <h3 id="payment-title" class="font-headline text-title-lg text-heading">Payment</h3>
+        <p class="flex items-center gap-gutter-sm text-body-md text-on-surface">
+          <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">{{ methodLabels[o.paymentMethod].icon }}</span>
+          {{ methodLabels[o.paymentMethod].label }}
+        </p>
+        <h4 class="pt-gutter-sm text-label-lg text-on-surface-variant">History</h4>
+        <ol class="flex flex-col gap-gutter-xs text-body-sm">
+          @for (e of timeline(); track e.label) {
+            <li class="flex justify-between gap-gutter-md">
+              <span class="text-heading">{{ e.label }}</span>
+              <span class="text-on-surface-variant tabular-nums">{{ e.at | date: 'MMM d, y, h:mm a' }}</span>
+            </li>
+          }
+        </ol>
+      </section>
+
+      @if (o.notes) {
+        <section aria-labelledby="notes-title" class="glass-panel flex flex-col gap-gutter-sm rounded-lg p-gutter-lg">
+          <h3 id="notes-title" class="font-headline text-title-lg text-heading">Delivery notes</h3>
+          <p class="text-body-md whitespace-pre-line text-on-surface">{{ o.notes }}</p>
+        </section>
+      }
+    </div>
+  </div>
+
+  @if (auth.canEdit()) {
+    <section aria-labelledby="order-delete-title" class="flex flex-col items-start gap-gutter-sm rounded-lg border border-error/40 p-gutter-lg">
+      <h3 id="order-delete-title" class="text-title-md text-heading">Delete order</h3>
+      <p class="text-body-sm text-on-surface-variant">
+        Removes the order and its line items for good. To stop an order but keep its record, cancel it instead.
+      </p>
+      <button
+        type="button"
+        (click)="deleteOpen.set(true)"
+        [disabled]="deleting() || busy()"
+        class="focus-ring inline-flex items-center gap-gutter-sm rounded-full border border-error px-gutter-md py-2 text-label-lg text-error transition duration-state-change hover:bg-error-container/60 disabled:opacity-60"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+        {{ deleting() ? 'Deleting…' : 'Delete order' }}
+      </button>
+    </section>
+
+    <app-confirm-dialog
+      [(open)]="deleteOpen"
+      [title]="'Delete ' + o.orderNumber + '?'"
+      [message]="deleteMessage()"
+      confirmLabel="Delete order"
+      [danger]="true"
+      (confirmed)="remove()"
+    />
+  }
+
+  <app-confirm-dialog
+    [(open)]="confirmOpen"
+    [title]="pendingConfirm()?.confirm?.title ?? ''"
+    [message]="pendingConfirm()?.confirm?.message ?? ''"
+    [confirmLabel]="pendingConfirm()?.confirm?.confirmLabel ?? 'Confirm'"
+    [danger]="pendingConfirm()?.style === 'danger'"
+    (confirmed)="apply(pendingConfirm())"
+  />
+}

@@ -1,0 +1,204 @@
+@if (product(); as p) {
+  <!-- Breadcrumb -->
+  <nav aria-label="Breadcrumb">
+    <ol class="flex flex-wrap items-center gap-gutter-sm text-label-md text-on-surface-variant">
+      <li><a routerLink="/catalog" class="focus-ring rounded-sm hover:text-primary">Catalog</a></li>
+      @if (p.category; as cat) {
+        <li aria-hidden="true" class="flex"><span class="material-symbols-outlined text-[16px] leading-none">chevron_right</span></li>
+        <li>
+          <a routerLink="/catalog" [queryParams]="{ category: cat.slug }" class="focus-ring rounded-sm hover:text-primary">{{ cat.name }}</a>
+        </li>
+      }
+      <li aria-hidden="true" class="flex"><span class="material-symbols-outlined text-[16px] leading-none">chevron_right</span></li>
+      <li><span aria-current="page" class="text-heading">{{ p.name }}</span></li>
+    </ol>
+  </nav>
+
+  <!-- Hero split -->
+  <section class="grid grid-cols-1 items-start gap-gutter-xl pb-24 lg:grid-cols-12 lg:pb-0">
+    <!-- Gallery -->
+    <section
+      aria-label="Product photos"
+      class="flex flex-col gap-gutter-md lg:col-span-7"
+      (keydown.arrowleft)="showImage(-1)"
+      (keydown.arrowright)="showImage(1)"
+    >
+      <div class="relative">
+        <app-product-visual
+          class="glass-panel aspect-[4/3] w-full rounded-xl"
+          [imageUrl]="p.images[activeImage()]?.url ?? null"
+          [alt]="p.images[activeImage()]?.alt || p.name"
+          [icon]="p.category?.icon ?? 'deployed_code'"
+          iconSize="28cqi"
+          [priority]="true"
+          sizes="(min-width: 1024px) 60vw, 100vw"
+        />
+        @if (p.images.length > 1) {
+          <button
+            type="button"
+            (click)="showImage(-1)"
+            class="focus-ring glass-bar absolute top-1/2 left-3 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-heading shadow-sm transition duration-state-change hover:bg-surface-container-lowest"
+          >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chevron_left</span>
+            <span class="sr-only">Previous photo</span>
+          </button>
+          <button
+            type="button"
+            (click)="showImage(1)"
+            class="focus-ring glass-bar absolute top-1/2 right-3 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-heading shadow-sm transition duration-state-change hover:bg-surface-container-lowest"
+          >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chevron_right</span>
+            <span class="sr-only">Next photo</span>
+          </button>
+          <p class="glass-bar absolute right-3 bottom-3 rounded-full px-3 py-1 text-label-md text-heading tabular-nums" aria-live="polite">
+            <span class="sr-only">Photo </span>{{ activeImage() + 1 }} / {{ p.images.length }}
+          </p>
+        }
+      </div>
+      @if (p.images.length > 1) {
+        <ul class="grid grid-cols-4 gap-gutter-sm sm:grid-cols-5 sm:gap-gutter-md" aria-label="All photos">
+          @for (img of p.images; track img.url; let i = $index) {
+            <li>
+              <button
+                type="button"
+                (click)="activeImage.set(i)"
+                [attr.aria-pressed]="activeImage() === i"
+                [attr.aria-label]="'Show image ' + (i + 1) + ': ' + (img.alt || p.name)"
+                class="focus-ring block w-full overflow-hidden rounded-lg border-2 transition duration-state-change"
+                [class]="activeImage() === i ? 'border-primary' : 'border-outline-variant/60 hover:border-primary/60'"
+              >
+                <app-product-visual class="aspect-[4/3] w-full" [imageUrl]="img.url" alt="" sizes="(min-width: 1024px) 12vw, 25vw" />
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <!-- Purchase & configuration panel -->
+    <div class="glass-panel flex flex-col gap-gutter-lg rounded-xl p-gutter-lg sm:p-gutter-xl lg:sticky lg:top-24 lg:col-span-5">
+      <div class="flex flex-col gap-gutter-sm">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <span class="font-mono text-mono-md text-on-surface-variant">SKU: {{ p.sku }}</span>
+          <app-stock-badge [stock]="p.stock" [lowStockThreshold]="p.lowStockThreshold" [showCount]="true" />
+        </div>
+
+        <h1 class="font-headline text-headline-md text-balance text-heading sm:text-headline-lg">{{ p.name }}</h1>
+
+        <div class="flex flex-wrap items-baseline gap-gutter-md">
+          <span class="font-headline text-headline-md text-heading tabular-nums" aria-live="polite">{{ price() | money }}</span>
+          @if (p.compareAtCents && p.compareAtCents > p.priceCents) {
+            <s class="text-body-md text-on-surface-variant tabular-nums">Was {{ p.compareAtCents | money }}</s>
+          }
+        </div>
+
+        @if (p.description || p.tagline) {
+          <p class="text-body-md text-pretty text-on-surface-variant">{{ p.description || p.tagline }}</p>
+        }
+      </div>
+
+      @for (option of p.options; track option.name) {
+        <fieldset class="flex flex-col gap-gutter-sm">
+          <legend class="mb-gutter-sm text-label-md text-heading">{{ option.name }}</legend>
+          @let showPrices = option.values.some(v => v.priceDeltaCents !== 0);
+          <div [class]="showPrices ? 'flex flex-col gap-gutter-sm' : 'grid grid-cols-2 gap-gutter-sm'">
+            @for (value of option.values; track value.label) {
+              <button
+                type="button"
+                (click)="choose(option.name, value.label)"
+                [attr.aria-pressed]="isSelected(option.name, value.label)"
+                class="focus-ring flex w-full items-center justify-between gap-gutter-sm rounded-md px-gutter-md text-left text-label-lg transition duration-state-change"
+                [class]="
+                  isSelected(option.name, value.label)
+                    ? 'border-2 border-primary bg-secondary-container/80 py-[9px] text-on-secondary-container'
+                    : 'border border-outline-variant bg-surface-container-low/70 py-2.5 text-on-surface hover:border-primary/60'
+                "
+              >
+                <span>{{ value.label }}</span>
+                @if (showPrices) {
+                  <span class="font-mono text-mono-md tabular-nums">{{ priceIf(option.name, value.label) | money }}</span>
+                }
+              </button>
+            }
+          </div>
+        </fieldset>
+      }
+
+      <!-- Primary CTA (desktop: in the panel) -->
+      <div class="hidden flex-col gap-gutter-sm border-t border-outline-variant/50 pt-gutter-sm lg:flex">
+        <ng-container [ngTemplateOutlet]="addButton" />
+      </div>
+    </div>
+  </section>
+
+  <!-- Mobile: sticky dock above the tab bar. Outside the glass panel on purpose — its backdrop-filter
+       would make it the containing block for position: fixed. -->
+  <div class="glass-bar fixed inset-x-0 bottom-16 z-20 border-t border-outline-variant/60 px-page-margin-mobile py-3 lg:hidden">
+    <ng-container [ngTemplateOutlet]="addButton" />
+  </div>
+
+  <ng-template #addButton>
+    <button
+      type="button"
+      (click)="addToCart()"
+      [disabled]="soldOut()"
+      class="focus-ring w-full rounded-full bg-primary py-3.5 text-label-lg text-on-primary transition duration-state-change hover:bg-primary/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant"
+    >
+      @if (soldOut()) {
+        Out of stock
+      } @else {
+        Add to Cart — <span class="tabular-nums">{{ price() | money }}</span>
+      }
+    </button>
+  </ng-template>
+
+  @if (p.specs.length) {
+    <section aria-labelledby="specs-title" class="glass-panel flex flex-col gap-gutter-md overflow-hidden rounded-xl p-gutter-lg sm:p-gutter-xl">
+      <h2 id="specs-title" class="font-headline text-headline-sm text-heading">Technical Specifications</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-body-md">
+          <thead>
+            <tr class="border-b border-outline-variant/60 text-label-md text-on-surface-variant">
+              <th scope="col" class="py-3 pr-gutter-lg font-medium">Subsystem</th>
+              <th scope="col" class="py-3 font-medium">Specification</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (spec of p.specs; track spec.label) {
+              <tr class="border-b border-outline-variant/40 last:border-0">
+                <th scope="row" class="py-3 pr-gutter-lg align-top text-label-lg whitespace-nowrap text-heading">{{ spec.label }}</th>
+                <td class="py-3 text-on-surface-variant">{{ spec.value }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+} @else if (notFound()) {
+  <section class="glass-panel mx-auto flex max-w-xl flex-col items-center gap-gutter-md rounded-xl p-section text-center">
+    <span class="material-symbols-outlined text-[48px] text-primary" aria-hidden="true">search_off</span>
+    <h1 class="font-headline text-headline-lg text-heading">Product not found</h1>
+    <p class="text-body-lg text-on-surface-variant">It may have been discontinued or renamed.</p>
+    <a routerLink="/catalog" class="focus-ring rounded-full bg-primary px-gutter-lg py-3 text-label-lg text-on-primary hover:bg-primary/90">Browse the catalog</a>
+  </section>
+} @else if (productResource.error()) {
+  <div role="alert" class="glass-panel flex items-start gap-gutter-md rounded-lg p-gutter-lg">
+    <span class="material-symbols-outlined text-headline-md text-error" aria-hidden="true">cloud_off</span>
+    <div class="flex flex-col gap-gutter-sm">
+      <p class="text-title-md text-on-surface">Couldn't load this product</p>
+      <button
+        type="button"
+        (click)="productResource.reload()"
+        class="focus-ring mt-gutter-sm self-start rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low"
+      >
+        Retry
+      </button>
+    </div>
+  </div>
+} @else {
+  <div class="grid grid-cols-1 gap-gutter-xl lg:grid-cols-12" aria-busy="true" aria-label="Loading product">
+    <div class="glass-panel aspect-[4/3] animate-pulse rounded-xl lg:col-span-7"></div>
+    <div class="glass-panel h-96 animate-pulse rounded-xl lg:col-span-5"></div>
+  </div>
+}

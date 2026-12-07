@@ -1,0 +1,30 @@
+/* Native dialog reset + slide-in from the right (design system: surface-enter 240ms). */
+dialog {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: 100%;
+  max-width: 24rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+dialog[open] {
+  animation: drawer-enter 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+dialog::backdrop {
+  background: rgb(7 26 56 / 0.35);
+  backdrop-filter: blur(4px);
+}
+
+@keyframes drawer-enter {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}

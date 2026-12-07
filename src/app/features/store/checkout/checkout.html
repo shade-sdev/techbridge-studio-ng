@@ -1,0 +1,172 @@
+<app-skip-link />
+
+<div class="relative flex min-h-dvh flex-col">
+  <app-glass-backdrop />
+
+  <!-- Contextual task-flow header -->
+  <header class="glass-bar sticky top-0 z-30 border-b border-outline-variant/60">
+    <div class="mx-auto flex max-w-[1280px] items-center justify-between gap-gutter-md px-page-margin-mobile py-3 sm:px-page-margin">
+      <a
+        routerLink="/catalog"
+        class="focus-ring inline-flex items-center gap-gutter-xs rounded-full px-gutter-sm py-gutter-xs text-label-lg text-on-surface-variant hover:text-heading"
+      >
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+        <span>Back<span class="sr-only sm:not-sr-only">&nbsp;to Catalog</span></span>
+      </a>
+      <a routerLink="/" class="focus-ring rounded-md">
+        <app-brand-mark subtitle="Secure Checkout" /><span class="sr-only">, home</span>
+      </a>
+      <span class="inline-flex items-center gap-gutter-xs text-label-md text-success dark:text-on-success-container">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">lock</span>
+        <span class="hidden sm:inline">Encrypted</span>
+      </span>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1" class="relative z-10 mx-auto w-full max-w-[1280px] flex-1 px-page-margin-mobile py-gutter-xl outline-none sm:px-page-margin">
+    @if (cart.isEmpty()) {
+      <section class="glass-panel mx-auto flex max-w-xl flex-col items-center gap-gutter-md rounded-xl p-section text-center">
+        <span class="material-symbols-outlined text-[48px] text-on-surface-variant" aria-hidden="true">shopping_bag</span>
+        <h1 class="font-headline text-headline-md text-heading">Your cart is empty</h1>
+        <p class="text-body-md text-on-surface-variant">Add some items before checking out.</p>
+        <a routerLink="/catalog" class="focus-ring rounded-full bg-primary px-gutter-lg py-3 text-label-lg text-on-primary hover:bg-primary/90">Browse the catalog</a>
+      </section>
+    } @else {
+      <div class="grid grid-cols-1 items-start gap-gutter-xl lg:grid-cols-12">
+        <!-- Form (7 cols) -->
+        <form #formEl [formRoot]="checkoutForm" (submit)="focusFirstInvalid(formEl)" aria-labelledby="checkout-title" class="order-2 flex flex-col gap-gutter-lg lg:order-1 lg:col-span-7">
+          <section class="glass-panel flex flex-col gap-gutter-lg rounded-xl p-gutter-lg sm:p-gutter-xl">
+            <h1 id="checkout-title" class="font-headline text-headline-md text-heading">Shipping &amp; Dispatch</h1>
+
+            <div class="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
+              <app-text-field [field]="checkoutForm.name" label="Full name" autocomplete="name" />
+              <app-text-field [field]="checkoutForm.company" label="Company" autocomplete="organization" [required]="false" />
+              <app-text-field [field]="checkoutForm.email" label="Email" type="email" autocomplete="email" />
+              <app-text-field [field]="checkoutForm.phone" label="Phone" type="tel" autocomplete="tel" />
+            </div>
+
+            <app-text-field [field]="checkoutForm.line1" label="Street address" autocomplete="address-line1" />
+            <app-text-field [field]="checkoutForm.line2" label="Apartment, suite, unit" autocomplete="address-line2" [required]="false" />
+
+            <div class="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
+              <app-text-field [field]="checkoutForm.city" label="City" autocomplete="address-level2" />
+              <app-text-field [field]="checkoutForm.region" label="Region / State" autocomplete="address-level1" [required]="false" />
+              <app-text-field [field]="checkoutForm.postalCode" label="Postal code" autocomplete="postal-code" [required]="false" />
+              <app-text-field [field]="checkoutForm.country" label="Country" autocomplete="country-name" />
+            </div>
+
+            <app-text-field [field]="checkoutForm.notes" label="Delivery notes" [required]="false" [multiline]="true" />
+          </section>
+
+          <section class="glass-panel flex flex-col gap-gutter-lg rounded-xl p-gutter-lg sm:p-gutter-xl">
+            <fieldset class="flex flex-col gap-gutter-sm">
+              <legend class="mb-gutter-md font-headline text-headline-sm text-heading">Payment</legend>
+              @for (pm of paymentMethods; track pm[0]) {
+                <label
+                  class="flex cursor-pointer items-start gap-gutter-md rounded-md px-gutter-md py-3 transition duration-state-change has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary"
+                  [class]="checkoutForm.paymentMethod().value() === pm[0] ? 'border-2 border-primary bg-secondary-container/60' : 'border border-outline-variant bg-surface-container-low/70 hover:border-primary/60'"
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    class="mt-1 size-4 accent-primary focus:outline-none"
+                    [value]="pm[0]"
+                    [checked]="checkoutForm.paymentMethod().value() === pm[0]"
+                    (change)="selectPayment(pm[0])"
+                  />
+                  <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">{{ pm[1].icon }}</span>
+                  <span class="flex flex-col gap-gutter-sm">
+                    <span class="text-label-lg text-heading">{{ pm[1].label }}</span>
+                    <span class="text-body-sm text-on-surface-variant">{{ pm[1].detail }}</span>
+                  </span>
+                </label>
+              }
+              <p class="mt-gutter-xs text-body-sm text-on-surface-variant">Card payments are coming soon.</p>
+            </fieldset>
+
+            @if (placeError()) {
+              <div role="alert" class="flex items-start gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
+                {{ placeError() }}
+              </div>
+            }
+
+            <button
+              type="submit"
+              [disabled]="checkoutForm().submitting() || !totals() || !!quoteError()"
+              class="focus-ring inline-flex w-full items-center justify-center gap-gutter-sm rounded-full bg-primary py-3.5 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              @if (checkoutForm().submitting()) {
+                <span class="material-symbols-outlined animate-spin text-title-md" aria-hidden="true">progress_activity</span>
+                Placing order…
+              } @else if (totals(); as t) {
+                Place Order — <span class="tabular-nums">{{ t.totalCents | money }}</span>
+              } @else {
+                Place Order
+              }
+            </button>
+            <p class="text-center text-body-sm text-on-surface-variant">
+              By placing your order you agree to pay the total shown using the method selected above.
+            </p>
+          </section>
+        </form>
+
+        <!-- Order summary (5 cols) -->
+        <aside aria-labelledby="summary-title" class="glass-panel order-1 flex flex-col gap-gutter-lg rounded-xl p-gutter-lg sm:p-gutter-xl lg:sticky lg:top-24 lg:order-2 lg:col-span-5">
+          <h2 id="summary-title" class="font-headline text-headline-sm text-heading">Order Summary</h2>
+
+          <ul class="flex flex-col gap-gutter-md">
+            @for (line of cart.lines(); track line.key) {
+              <li class="flex items-center justify-between gap-gutter-md">
+                <span class="flex min-w-0 items-center gap-gutter-md">
+                  <app-product-visual class="size-14 shrink-0 rounded-md" [imageUrl]="line.imageUrl" [icon]="line.categoryIcon" />
+                  <span class="flex min-w-0 flex-col">
+                    <span class="truncate text-label-lg text-heading">{{ line.name }}</span>
+                    <span class="text-body-sm text-on-surface-variant">
+                      Qty {{ line.quantity }}@if (line.options.length) { • {{ optionsText(line.options) }}}
+                    </span>
+                  </span>
+                </span>
+                <span class="font-mono text-mono-md text-heading tabular-nums">{{ line.unitPriceCents * line.quantity | money }}</span>
+              </li>
+            }
+          </ul>
+
+          @if (quoteError(); as err) {
+            <div role="alert" class="flex flex-col items-start gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
+              <span>{{ err }}</span>
+              <button type="button" (click)="cart.openDrawer()" class="focus-ring rounded-sm text-label-lg underline">Edit cart</button>
+            </div>
+          }
+
+          <dl class="flex flex-col gap-gutter-sm border-t border-outline-variant/50 pt-gutter-md text-body-md" aria-live="polite" [attr.aria-busy]="quote.isLoading()">
+            @if (totals(); as t) {
+              <div class="flex justify-between text-on-surface-variant">
+                <dt>Subtotal</dt>
+                <dd class="tabular-nums">{{ t.subtotalCents | money }}</dd>
+              </div>
+              <div class="flex justify-between text-on-surface-variant">
+                <dt>Insured shipping</dt>
+                <dd class="tabular-nums">{{ t.shippingCents ? (t.shippingCents | money) : 'Free' }}</dd>
+              </div>
+              @if (t.taxCents) {
+                <div class="flex justify-between text-on-surface-variant">
+                  <dt>Tax</dt>
+                  <dd class="tabular-nums">{{ t.taxCents | money }}</dd>
+                </div>
+              }
+              <div class="flex items-baseline justify-between border-t border-outline-variant/50 pt-gutter-sm">
+                <dt class="text-title-md text-heading">Total</dt>
+                <dd class="font-headline text-headline-sm text-heading tabular-nums">{{ t.totalCents | money }}</dd>
+              </div>
+            } @else if (!quoteError()) {
+              <div class="h-24 animate-pulse rounded-md bg-surface-container-low"></div>
+            }
+          </dl>
+        </aside>
+      </div>
+    }
+  </main>
+
+  <app-cart-drawer />
+</div>

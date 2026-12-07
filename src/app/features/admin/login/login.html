@@ -1,0 +1,90 @@
+<div class="relative flex min-h-dvh items-center justify-center px-page-margin-mobile py-section">
+  <app-glass-backdrop />
+
+  <main class="relative z-10 flex w-full max-w-sm flex-col gap-gutter-lg">
+    <div class="flex flex-col items-center gap-gutter-md text-center">
+      <app-brand-mark subtitle="Backoffice Ops" />
+      <div>
+        <h1 class="font-headline text-headline-md text-heading">Sign in</h1>
+        <p class="mt-gutter-xs text-body-md text-on-surface-variant">Inventory, orders and revenue telemetry.</p>
+      </div>
+    </div>
+
+    @if (sessionExpired) {
+      <div role="status" class="flex items-center gap-gutter-sm rounded-md bg-warning-container px-gutter-md py-3 text-body-md text-on-warning-container">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
+        Your session expired. Please sign in again.
+      </div>
+    }
+
+    <form [formRoot]="loginForm" class="glass-panel flex flex-col gap-gutter-lg rounded-xl p-gutter-xl">
+      <!-- Email -->
+      <div class="flex flex-col gap-gutter-sm">
+        <label for="login-email" class="text-label-lg text-on-surface">Email address</label>
+        <input
+          id="login-email"
+          type="email"
+          autocomplete="username"
+          [formField]="loginForm.email"
+          [attr.aria-invalid]="loginForm.email().touched() && loginForm.email().invalid()"
+          [attr.aria-describedby]="loginForm.email().touched() && loginForm.email().invalid() ? 'login-email-error' : null"
+          class="w-full rounded-md border border-outline-variant bg-surface-container-lowest/80 px-gutter-md py-3 text-body-md text-on-surface placeholder:text-on-surface-variant/75 transition duration-state-change focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none aria-invalid:border-error"
+        />
+        @if (loginForm.email().touched() && loginForm.email().invalid()) {
+          <p id="login-email-error" class="text-body-sm text-error">{{ loginForm.email().errors()[0]?.message }}</p>
+        }
+      </div>
+
+      <!-- Password -->
+      <div class="flex flex-col gap-gutter-sm">
+        <label for="login-password" class="text-label-lg text-on-surface">Password</label>
+        <div class="relative">
+          <input
+            id="login-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="current-password"
+            [formField]="loginForm.password"
+            [attr.aria-invalid]="loginForm.password().touched() && loginForm.password().invalid()"
+            [attr.aria-describedby]="loginForm.password().touched() && loginForm.password().invalid() ? 'login-password-error' : null"
+            class="w-full rounded-md border border-outline-variant bg-surface-container-lowest/80 py-3 pr-12 pl-gutter-md text-body-md text-on-surface transition duration-state-change focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none aria-invalid:border-error"
+          />
+          <button
+            type="button"
+            (click)="togglePassword()"
+            [attr.aria-pressed]="showPassword()"
+            aria-label="Show password"
+            class="focus-ring absolute top-1/2 right-1 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-on-surface-variant transition duration-state-change hover:text-on-surface"
+          >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">{{
+              showPassword() ? 'visibility_off' : 'visibility'
+            }}</span>
+          </button>
+        </div>
+        @if (loginForm.password().touched() && loginForm.password().invalid()) {
+          <p id="login-password-error" class="text-body-sm text-error">{{ loginForm.password().errors()[0]?.message }}</p>
+        }
+      </div>
+
+      @if (serverError()) {
+        <div role="alert" class="flex items-center gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
+          {{ serverError() }}
+        </div>
+      }
+
+      <button
+        type="submit"
+        [disabled]="loginForm().submitting()"
+        class="focus-ring inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-3 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        @if (loginForm().submitting()) {
+          <span class="material-symbols-outlined animate-spin text-title-md" aria-hidden="true">progress_activity</span>
+          Signing in…
+        } @else {
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">login</span>
+          Sign in
+        }
+      </button>
+    </form>
+  </main>
+</div>

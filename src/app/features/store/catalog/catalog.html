@@ -1,0 +1,135 @@
+<section aria-labelledby="catalog-title" class="flex flex-col gap-gutter-lg">
+  <!-- Breadcrumb -->
+  <nav aria-label="Breadcrumb">
+    <ol class="flex items-center gap-gutter-sm text-label-md text-on-surface-variant">
+      <li><a routerLink="/" class="focus-ring rounded-sm hover:text-primary">Home</a></li>
+      <li aria-hidden="true" class="flex"><span class="material-symbols-outlined text-[16px] leading-none">chevron_right</span></li>
+      @if (activeCategory(); as cat) {
+        <li><a routerLink="/catalog" class="focus-ring rounded-sm hover:text-primary">Catalog</a></li>
+        <li aria-hidden="true" class="flex"><span class="material-symbols-outlined text-[16px] leading-none">chevron_right</span></li>
+        <li><span aria-current="page" class="text-heading">{{ cat.name }}</span></li>
+      } @else {
+        <li><span aria-current="page" class="text-heading">Catalog</span></li>
+      }
+    </ol>
+  </nav>
+
+  <div class="flex flex-col gap-gutter-md lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex flex-col gap-gutter-sm">
+      <h1 id="catalog-title" class="font-headline text-headline-lg text-balance text-heading">{{ heading() }}</h1>
+      @if (activeCategory()?.description) {
+        <p class="text-body-md text-on-surface-variant">{{ activeCategory()!.description }}</p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-gutter-sm sm:flex-row sm:items-end">
+      <!-- Search -->
+      <form [formRoot]="searchForm" role="search" aria-label="Search the catalog" class="flex-1 sm:w-72">
+        <label for="catalog-search" class="sr-only">Search products</label>
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined pointer-events-none absolute left-3 text-title-lg text-on-surface-variant" aria-hidden="true">search</span>
+          <input
+            id="catalog-search"
+            type="search"
+            enterkeyhint="search"
+            placeholder="Search parts, equipment, SKUs…"
+            [formField]="searchForm.q"
+            class="w-full rounded-full border border-outline-variant bg-surface-container-lowest/80 py-2 pr-gutter-md pl-10 text-body-md text-on-surface backdrop-blur-md placeholder:text-on-surface-variant transition duration-state-change focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+          />
+        </div>
+        @if (searchForm.q().invalid()) {
+          <p class="mt-gutter-xs text-body-sm text-error">{{ searchForm.q().errors()[0]?.message }}</p>
+        }
+      </form>
+
+      <!-- Sort -->
+      <div class="flex items-center gap-gutter-sm">
+        <label for="catalog-sort" class="text-label-md whitespace-nowrap text-on-surface-variant">Sort by</label>
+        <select
+          id="catalog-sort"
+          (change)="onSortChange($event)"
+          class="rounded-full border border-outline-variant bg-surface-container-lowest/80 py-2 pr-8 pl-gutter-md text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+        >
+          @for (opt of sortOptions; track opt[0]) {
+            <option [value]="opt[0]" [selected]="opt[0] === activeSort()">{{ opt[1] }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category filter pills -->
+  <nav aria-label="Filter by category" class="-mx-page-margin-mobile overflow-x-auto px-page-margin-mobile sm:mx-0 sm:px-0">
+    <ul class="flex items-center gap-gutter-sm pb-1">
+      <li>
+        <a
+          routerLink="/catalog"
+          [queryParams]="{ sort: sort() ?? null }"
+          [attr.aria-current]="!category() && !q() ? 'page' : null"
+          class="focus-ring inline-flex shrink-0 rounded-full border px-4 py-1.5 text-label-md whitespace-nowrap transition duration-state-change"
+          [class]="!category() && !q() ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant bg-surface-container-lowest/80 text-on-surface hover:border-primary/60'"
+          >All Products</a
+        >
+      </li>
+      @for (cat of catalog.categories(); track cat.id) {
+        <li>
+          <a
+            routerLink="/catalog"
+            [queryParams]="{ category: cat.slug, sort: sort() ?? null }"
+            [attr.aria-current]="category() === cat.slug ? 'page' : null"
+            class="focus-ring inline-flex shrink-0 rounded-full border px-4 py-1.5 text-label-md whitespace-nowrap transition duration-state-change"
+            [class]="category() === cat.slug ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant bg-surface-container-lowest/80 text-on-surface hover:border-primary/60'"
+            >{{ cat.name }}</a
+          >
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <!-- Results -->
+  <p class="sr-only" aria-live="polite">
+    @if (!products.isLoading() && products.hasValue()) {
+      {{ items().length }} {{ items().length === 1 ? 'product' : 'products' }} found
+    }
+  </p>
+
+  @if (products.isLoading() && !products.hasValue()) {
+    <ul class="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading products">
+      @for (s of skeletons; track s) {
+        <li class="glass-panel h-96 animate-pulse rounded-lg"></li>
+      }
+    </ul>
+  } @else if (notFound()) {
+    <div class="glass-panel flex flex-col items-start gap-gutter-sm rounded-lg p-gutter-lg">
+      <p class="text-title-md text-on-surface">That category doesn't exist.</p>
+      <a routerLink="/catalog" class="focus-ring rounded-sm text-label-lg text-primary underline">See all products</a>
+    </div>
+  } @else if (products.error()) {
+    <div role="alert" class="glass-panel flex items-start gap-gutter-md rounded-lg p-gutter-lg">
+      <span class="material-symbols-outlined text-headline-md text-error" aria-hidden="true">cloud_off</span>
+      <div class="flex flex-col gap-gutter-sm">
+        <p class="text-title-md text-on-surface">Couldn't load products</p>
+        <button
+          type="button"
+          (click)="products.reload()"
+          class="focus-ring mt-gutter-sm self-start rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low"
+        >
+          Retry
+        </button>
+      </div>
+    </div>
+  } @else {
+    <ul class="grid grid-cols-1 gap-gutter-md transition-opacity duration-state-change sm:grid-cols-2 lg:grid-cols-3" [class.opacity-60]="products.isLoading()">
+      @for (product of items(); track product.id; let i = $index) {
+        <li><app-product-card [product]="product" [priority]="i < 3" [headingLevel]="2" /></li>
+      } @empty {
+        <li class="glass-panel col-span-full flex flex-col items-center gap-gutter-sm rounded-lg p-section text-center">
+          <span class="material-symbols-outlined text-[40px] text-on-surface-variant" aria-hidden="true">search_off</span>
+          <p class="text-title-md text-on-surface">No products match</p>
+          <p class="text-body-md text-on-surface-variant">Try a different search or category.</p>
+          <a routerLink="/catalog" class="focus-ring rounded-sm text-label-lg text-primary underline">Clear filters</a>
+        </li>
+      }
+    </ul>
+  }
+</section>

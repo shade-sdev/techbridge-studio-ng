@@ -1,0 +1,79 @@
+<p class="text-body-sm text-on-surface-variant">
+  Each option is a choice the shopper makes before adding to cart. The first choice is selected by default; a price
+  change is added to the base price (use a minus sign for a discount).
+</p>
+
+@for (option of field(); track option; let i = $index) {
+  <fieldset class="relative flex flex-col gap-gutter-md rounded-md border border-outline-variant/60 bg-surface-container-lowest/60 p-gutter-md">
+    <legend class="px-gutter-xs text-label-lg text-heading">Option {{ i + 1 }}</legend>
+
+    @if (!disabled()) {
+      <button
+        type="button"
+        (click)="removeOption(i)"
+        class="focus-ring absolute top-1 right-1 inline-flex size-11 items-center justify-center rounded-full text-error transition duration-state-change hover:bg-error-container/60"
+      >
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">delete</span>
+        <span class="sr-only">Remove option {{ i + 1 }}</span>
+      </button>
+    }
+
+    <app-text-field
+      class="pr-12"
+      [field]="option.name"
+      [label]="'Option ' + (i + 1) + ' name'"
+      hint="For example: Warranty, Colour, Pack size."
+    />
+
+    <div class="flex flex-col gap-gutter-sm">
+      <div class="hidden grid-cols-[1fr_9rem_2.75rem] gap-gutter-sm text-label-md text-on-surface-variant sm:grid" aria-hidden="true">
+        <span>Choice</span>
+        <span>Price change ($)</span>
+      </div>
+      @for (choice of option.values; track choice; let j = $index) {
+        <div class="grid grid-cols-[1fr_7rem_2.75rem] items-start gap-gutter-sm sm:grid-cols-[1fr_9rem_2.75rem]">
+          <app-text-field [field]="choice.label" [label]="'Option ' + (i + 1) + ', choice ' + (j + 1)" [hideLabel]="true" />
+          <app-text-field
+            [field]="choice.delta"
+            [label]="'Option ' + (i + 1) + ', choice ' + (j + 1) + ' price change in dollars'"
+            [hideLabel]="true"
+            [required]="false"
+            inputmode="decimal"
+            [mono]="true"
+          />
+          @if (!disabled() && option.values().value().length > 1) {
+            <button
+              type="button"
+              (click)="removeChoice(i, j)"
+              class="focus-ring inline-flex size-11 items-center justify-center rounded-full text-on-surface-variant transition duration-state-change hover:bg-surface-container-high"
+            >
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+              <span class="sr-only">Remove option {{ i + 1 }}, choice {{ j + 1 }}</span>
+            </button>
+          }
+        </div>
+      }
+      @if (!disabled() && option.values().value().length < maxChoices) {
+        <button
+          type="button"
+          (click)="addChoice(i)"
+          class="focus-ring inline-flex items-center gap-gutter-xs self-start rounded-full px-gutter-sm py-gutter-xs text-label-lg text-primary hover:bg-secondary-container/60"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+          Add choice<span class="sr-only">&nbsp;to option {{ i + 1 }}</span>
+        </button>
+      }
+    </div>
+  </fieldset>
+}
+
+@if (!disabled() && field()().value().length < maxOptions) {
+  <button
+    type="button"
+    (click)="addOption()"
+    class="focus-ring inline-flex items-center gap-gutter-sm self-start rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary transition duration-state-change hover:bg-secondary-container/60"
+  >
+    <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+    Add option
+  </button>
+}

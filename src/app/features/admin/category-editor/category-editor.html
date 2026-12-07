@@ -1,0 +1,182 @@
+<!-- Page header -->
+<div class="flex flex-wrap items-end justify-between gap-gutter-md">
+  <div class="flex flex-col gap-gutter-sm">
+    <a routerLink="/admin/categories" class="focus-ring inline-flex items-center gap-gutter-xs self-start rounded-sm text-label-lg text-on-surface-variant hover:text-heading">
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+      Categories
+    </a>
+    <h2 class="font-headline text-headline-sm text-heading sm:text-headline-md">
+      {{ isNew() ? 'Add category' : (category.hasValue() ? category.value().name : 'Edit category') }}
+    </h2>
+  </div>
+
+  @if (!readOnly() && (isNew() || category.hasValue())) {
+    <div class="flex items-center gap-gutter-sm">
+      <a
+        routerLink="/admin/categories"
+        class="focus-ring rounded-full border border-outline-variant px-gutter-lg py-2.5 text-label-lg text-heading transition duration-state-change hover:bg-surface-container-low"
+        >Cancel</a
+      >
+      <button
+        type="submit"
+        form="category-form"
+        [disabled]="categoryForm().submitting() || deleting()"
+        class="focus-ring inline-flex items-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-2.5 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">{{ isNew() ? 'add' : 'save' }}</span>
+        @if (categoryForm().submitting()) {
+          Saving…
+        } @else {
+          {{ isNew() ? 'Create category' : 'Save changes' }}
+        }
+      </button>
+    </div>
+  }
+</div>
+
+@if (readOnly()) {
+  <p class="flex items-center gap-gutter-sm rounded-md bg-secondary-container/70 px-gutter-md py-3 text-body-md text-on-secondary-container">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
+    Your account is read-only, so this category can't be changed here.
+  </p>
+}
+
+@if (serverError()) {
+  <div role="alert" class="flex items-start gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
+    {{ serverError() }}
+  </div>
+}
+
+@if (id() && category.isLoading() && !category.hasValue()) {
+  <div class="grid gap-gutter-lg lg:grid-cols-12" aria-busy="true" aria-label="Loading category">
+    <div class="glass-panel h-80 animate-pulse rounded-lg lg:col-span-8"></div>
+    <div class="glass-panel h-56 animate-pulse rounded-lg lg:col-span-4"></div>
+  </div>
+} @else if (id() && category.error()) {
+  <section class="glass-panel flex flex-col items-start gap-gutter-md rounded-lg p-gutter-xl">
+    <span class="material-symbols-outlined text-headline-lg text-error" aria-hidden="true">search_off</span>
+    <h3 class="font-headline text-headline-sm text-heading">We couldn't load this category</h3>
+    <p class="text-body-md text-on-surface-variant">It may have been deleted, or the connection dropped.</p>
+    <div class="flex gap-gutter-sm">
+      <button type="button" (click)="category.reload()" class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low">
+        Retry
+      </button>
+      <a routerLink="/admin/categories" class="focus-ring rounded-full px-gutter-md py-gutter-sm text-label-lg text-primary hover:underline">Back to categories</a>
+    </div>
+  </section>
+} @else {
+  <form
+    id="category-form"
+    #formEl
+    [formRoot]="categoryForm"
+    (submit)="focusFirstInvalid(formEl)"
+    novalidate
+    class="grid items-start gap-gutter-lg lg:grid-cols-12"
+  >
+    <div class="flex min-w-0 flex-col gap-gutter-lg lg:col-span-8">
+      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Details</legend>
+        <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Details</h3>
+        <app-text-field [field]="categoryForm.name" label="Name" />
+        <app-text-field
+          [field]="categoryForm.slug"
+          label="URL slug"
+          [required]="false"
+          [mono]="true"
+          [hint]="'Used in the catalogue link. Leave blank to use: ' + (autoSlug() || 'generated from the name') + '. Changing it breaks old links.'"
+        />
+        <app-text-field
+          [field]="categoryForm.description"
+          label="Description"
+          [required]="false"
+          [multiline]="true"
+          [rows]="3"
+          hint="One line shown on the home page tile and the catalogue."
+        />
+      </fieldset>
+
+      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Icon</legend>
+        <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Icon</h3>
+        <div role="radiogroup" aria-label="Suggested icons" class="grid grid-cols-3 gap-gutter-sm sm:grid-cols-4 xl:grid-cols-6">
+          @for (i of icons; track i.name) {
+            <label
+              class="flex cursor-pointer flex-col items-center gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-lowest/60 px-gutter-xs py-gutter-sm text-center transition duration-state-change hover:border-primary/60 has-checked:border-primary has-checked:bg-secondary-container/70 has-checked:text-on-secondary-container has-focus-visible:ring-2 has-focus-visible:ring-primary has-disabled:cursor-default"
+            >
+              <input
+                type="radio"
+                name="category-icon"
+                class="sr-only"
+                [value]="i.name"
+                [checked]="categoryForm.icon().value() === i.name"
+                (change)="chooseIcon(i.name)"
+              />
+              <span class="material-symbols-outlined text-headline-sm text-primary" aria-hidden="true">{{ i.name }}</span>
+              <span class="text-label-sm">{{ i.label }}</span>
+            </label>
+          }
+        </div>
+        <app-text-field
+          [field]="categoryForm.icon"
+          label="Icon name"
+          [mono]="true"
+          hint="Pick one above, or type any Material Symbols icon name (see fonts.google.com/icons)."
+        />
+      </fieldset>
+    </div>
+
+    <div class="flex min-w-0 flex-col gap-gutter-lg lg:sticky lg:top-24 lg:col-span-4">
+      <section aria-labelledby="category-preview-title" class="flex flex-col gap-gutter-sm">
+        <h3 id="category-preview-title" class="text-label-lg text-on-surface-variant">Storefront preview</h3>
+        <div inert class="glass-panel pointer-events-none flex select-none flex-col gap-gutter-md rounded-lg p-gutter-lg">
+          <span class="inline-flex size-12 items-center justify-center rounded-md bg-secondary-container text-on-secondary-container" aria-hidden="true">
+            <span class="material-symbols-outlined text-headline-md">{{ previewIcon() }}</span>
+          </span>
+          <p class="text-title-md text-heading">{{ previewName() }}</p>
+          <p class="text-body-sm text-on-surface-variant">{{ categoryForm.description().value() }}</p>
+        </div>
+      </section>
+
+      @if (!isNew() && category.hasValue()) {
+        <section aria-labelledby="category-products-title" class="glass-panel flex flex-col gap-gutter-sm rounded-lg p-gutter-lg">
+          <h3 id="category-products-title" class="text-title-md text-heading">Products</h3>
+          <p class="text-body-md text-on-surface-variant">
+            {{ category.value().productCount }} {{ category.value().productCount === 1 ? 'product is' : 'products are' }} in this category.
+          </p>
+          <a
+            routerLink="/admin/inventory"
+            [queryParams]="{ category: category.value().id }"
+            class="focus-ring self-start rounded-sm text-label-lg text-primary hover:underline"
+            >View in inventory</a
+          >
+        </section>
+
+        @if (!readOnly()) {
+          <section aria-labelledby="category-delete-title" class="flex flex-col items-start gap-gutter-sm rounded-lg border border-error/40 p-gutter-lg">
+            <h3 id="category-delete-title" class="text-title-md text-heading">Delete category</h3>
+            <p class="text-body-sm text-on-surface-variant">Products in it stay in the store, uncategorised.</p>
+            <button
+              type="button"
+              (click)="confirmOpen.set(true)"
+              [disabled]="deleting()"
+              class="focus-ring inline-flex items-center gap-gutter-sm rounded-full border border-error px-gutter-md py-2 text-label-lg text-error transition duration-state-change hover:bg-error-container/60 disabled:opacity-60"
+            >
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+              {{ deleting() ? 'Deleting…' : 'Delete category' }}
+            </button>
+          </section>
+        }
+      }
+    </div>
+  </form>
+
+  <app-confirm-dialog
+    [(open)]="confirmOpen"
+    [title]="'Delete ' + (category.hasValue() ? category.value().name : 'category') + '?'"
+    [message]="deleteMessage()"
+    confirmLabel="Delete category"
+    [danger]="true"
+    (confirmed)="remove()"
+  />
+}

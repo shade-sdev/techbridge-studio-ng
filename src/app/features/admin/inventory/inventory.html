@@ -1,0 +1,223 @@
+<!-- Toolbar -->
+<div class="flex flex-col gap-gutter-md xl:flex-row xl:items-end xl:justify-between">
+  <div class="flex flex-col gap-gutter-sm sm:flex-row sm:flex-wrap sm:items-end">
+    <form [formRoot]="searchForm" role="search" class="sm:w-72">
+      <label for="inventory-search" class="mb-gutter-sm block text-label-md text-on-surface-variant">Search</label>
+      <div class="relative flex items-center">
+        <span class="material-symbols-outlined pointer-events-none absolute left-3 text-title-lg text-on-surface-variant" aria-hidden="true">search</span>
+        <input
+          id="inventory-search"
+          type="search"
+          enterkeyhint="search"
+          placeholder="Name or SKU"
+          [formField]="searchForm.q"
+          class="w-full rounded-full border border-outline-variant bg-surface-container-lowest/80 py-2 pr-gutter-md pl-10 text-body-md text-on-surface placeholder:text-on-surface-variant transition duration-state-change focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+        />
+      </div>
+      @if (searchForm.q().invalid()) {
+        <p class="mt-gutter-xs text-body-sm text-error">{{ searchForm.q().errors()[0]?.message }}</p>
+      }
+    </form>
+
+    <div class="flex flex-wrap items-end gap-gutter-sm">
+      <div class="flex flex-col gap-gutter-sm">
+        <label for="inventory-status" class="text-label-md text-on-surface-variant">Status</label>
+        <select
+          id="inventory-status"
+          (change)="filter('status', $event)"
+          class="rounded-full border border-outline-variant bg-surface-container-lowest/80 py-2 pr-8 pl-gutter-md text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+        >
+          <option value="" [selected]="!status()">All statuses</option>
+          @for (s of statusOptions; track s[0]) {
+            <option [value]="s[0]" [selected]="status() === s[0]">{{ s[1] }}</option>
+          }
+        </select>
+      </div>
+      <div class="flex flex-col gap-gutter-sm">
+        <label for="inventory-stock" class="text-label-md text-on-surface-variant">Stock</label>
+        <select
+          id="inventory-stock"
+          (change)="filter('stock', $event)"
+          class="rounded-full border border-outline-variant bg-surface-container-lowest/80 py-2 pr-8 pl-gutter-md text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+        >
+          <option value="" [selected]="!stock()">Any stock level</option>
+          @for (s of stockOptions; track s[0]) {
+            <option [value]="s[0]" [selected]="stock() === s[0]">{{ s[1] }}</option>
+          }
+        </select>
+      </div>
+      <div class="flex flex-col gap-gutter-sm">
+        <label for="inventory-category" class="text-label-md text-on-surface-variant">Category</label>
+        <select
+          id="inventory-category"
+          (change)="filter('category', $event)"
+          class="rounded-full border border-outline-variant bg-surface-container-lowest/80 py-2 pr-8 pl-gutter-md text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+        >
+          <option value="" [selected]="!category()">All categories</option>
+          @for (c of categoryOptions(); track c.id) {
+            <option [value]="c.id" [selected]="category() === c.id">{{ c.name }}</option>
+          }
+          <option value="none" [selected]="category() === 'none'">Uncategorised</option>
+        </select>
+      </div>
+      @if (hasFilters()) {
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="focus-ring rounded-full px-gutter-md py-2 text-label-lg text-primary hover:underline"
+        >
+          Clear filters
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (auth.canEdit()) {
+    <a
+      routerLink="/admin/inventory/new"
+      class="focus-ring inline-flex items-center justify-center gap-gutter-sm self-start rounded-full bg-primary px-gutter-lg py-2.5 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90 xl:self-auto"
+    >
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+      Add Product
+    </a>
+  }
+</div>
+
+<!-- Results -->
+@if (list.isLoading() && !list.hasValue()) {
+  <div class="glass-panel flex flex-col gap-gutter-sm rounded-lg p-gutter-lg" aria-busy="true" aria-label="Loading products">
+    @for (s of [1, 2, 3, 4, 5]; track s) {
+      <div class="h-14 animate-pulse rounded-md bg-surface-container-high/60"></div>
+    }
+  </div>
+} @else if (list.error()) {
+  <div role="alert" class="glass-panel flex flex-wrap items-center justify-between gap-gutter-md rounded-lg p-gutter-lg">
+    <p class="text-title-md text-on-surface">Couldn't load products</p>
+    <button
+      type="button"
+      (click)="list.reload()"
+      class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low"
+    >
+      Retry
+    </button>
+  </div>
+} @else if (rows().length === 0) {
+  <section class="glass-panel flex flex-col items-start gap-gutter-md rounded-lg p-gutter-xl">
+    <span class="material-symbols-outlined text-headline-lg text-primary" aria-hidden="true">inventory_2</span>
+    @if (hasFilters()) {
+      <h2 class="font-headline text-headline-sm text-heading">No products match these filters</h2>
+      <button type="button" (click)="clearFilters()" class="focus-ring rounded-sm text-label-lg text-primary underline">
+        Clear filters
+      </button>
+    } @else {
+      <h2 class="font-headline text-headline-sm text-heading">No products yet</h2>
+      <p class="text-body-md text-on-surface-variant">Add your first product to start selling.</p>
+    }
+  </section>
+} @else {
+  <!-- Desktop table -->
+  <div class="glass-panel hidden overflow-hidden rounded-lg lg:block" [attr.aria-busy]="list.isLoading()">
+    <table class="w-full text-left text-body-md">
+      <caption class="sr-only">Products</caption>
+      <thead class="border-b border-outline-variant/60 bg-surface-container-low/60 text-label-md text-on-surface-variant">
+        <tr>
+          <th scope="col" class="px-gutter-lg py-3 font-medium">Product</th>
+          <th scope="col" class="px-gutter-md py-3 font-medium">SKU</th>
+          <th scope="col" class="px-gutter-md py-3 font-medium">Status</th>
+          <th scope="col" class="px-gutter-md py-3 font-medium">Stock</th>
+          <th scope="col" class="px-gutter-md py-3 text-right font-medium">Price</th>
+          @if (auth.canEdit()) {
+            <th scope="col" class="px-gutter-lg py-3 text-right font-medium">Restock</th>
+          }
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-outline-variant/40">
+        @for (p of rows(); track p.id) {
+          <tr class="transition duration-state-change hover:bg-surface-container-low/50">
+            <td class="px-gutter-lg py-3">
+              <div class="flex items-center gap-gutter-md">
+                <app-product-visual
+                  class="size-12 shrink-0 rounded-md"
+                  [imageUrl]="p.image?.url ?? null"
+                  [icon]="p.category?.icon ?? 'deployed_code'"
+                  sizes="5vw"
+                />
+                <div class="flex min-w-0 flex-col">
+                  <a [routerLink]="['/admin/inventory', p.id]" class="focus-ring truncate rounded-sm text-title-md text-heading hover:text-primary hover:underline">
+                    {{ p.name }}
+                  </a>
+                  <span class="truncate text-body-sm text-on-surface-variant">{{ p.category?.name ?? 'Uncategorised' }}</span>
+                </div>
+              </div>
+            </td>
+            <td class="px-gutter-md py-3 font-mono text-mono-md text-on-surface-variant">{{ p.sku }}</td>
+            <td class="px-gutter-md py-3">
+              <app-status-pill [tone]="statusTones[p.status]">{{ statusLabels[p.status] }}</app-status-pill>
+            </td>
+            <td class="px-gutter-md py-3">
+              <app-stock-badge [stock]="p.stock" [lowStockThreshold]="p.lowStockThreshold" [showCount]="true" />
+            </td>
+            <td class="px-gutter-md py-3 text-right tabular-nums text-heading">{{ p.priceCents | money }}</td>
+            @if (auth.canEdit()) {
+              <td class="px-gutter-lg py-3 text-right">
+                <button
+                  type="button"
+                  (click)="restock(p)"
+                  [disabled]="restocking() === p.id"
+                  class="focus-ring inline-flex items-center rounded-full border border-outline-variant px-gutter-md py-1 text-label-lg text-primary tabular-nums transition duration-state-change hover:bg-secondary-container/60 disabled:opacity-50"
+                >
+                  +{{ restockUnits }}<span class="sr-only">&nbsp;units to {{ p.name }}</span>
+                </button>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Mobile cards -->
+  <ul class="flex flex-col gap-gutter-sm lg:hidden" aria-label="Products" [attr.aria-busy]="list.isLoading()">
+    @for (p of rows(); track p.id) {
+      <li class="glass-panel flex items-start gap-gutter-md rounded-lg p-gutter-md">
+        <app-product-visual
+          class="size-14 shrink-0 rounded-md"
+          [imageUrl]="p.image?.url ?? null"
+          [icon]="p.category?.icon ?? 'deployed_code'"
+          sizes="15vw"
+        />
+        <div class="flex min-w-0 flex-1 flex-col gap-gutter-sm">
+          <a [routerLink]="['/admin/inventory', p.id]" class="focus-ring rounded-sm text-title-md text-heading hover:text-primary">{{ p.name }}</a>
+          <span class="font-mono text-mono-md text-on-surface-variant">{{ p.sku }}</span>
+          <div class="flex flex-wrap items-center gap-gutter-xs">
+            <app-status-pill [tone]="statusTones[p.status]">{{ statusLabels[p.status] }}</app-status-pill>
+            <app-stock-badge [stock]="p.stock" [lowStockThreshold]="p.lowStockThreshold" [showCount]="true" />
+          </div>
+        </div>
+        <div class="flex flex-col items-end gap-gutter-sm">
+          <span class="text-title-md text-heading tabular-nums">{{ p.priceCents | money }}</span>
+          @if (auth.canEdit()) {
+            <button
+              type="button"
+              (click)="restock(p)"
+              [disabled]="restocking() === p.id"
+              class="focus-ring inline-flex min-h-11 items-center rounded-full border border-outline-variant px-gutter-md text-label-lg text-primary tabular-nums disabled:opacity-50"
+            >
+              +{{ restockUnits }}<span class="sr-only">&nbsp;units to {{ p.name }}</span>
+            </button>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+
+  @if (list.hasValue()) {
+    <app-pager
+      label="Product pages"
+      [page]="list.value().page"
+      [pageSize]="list.value().pageSize"
+      [total]="list.value().total"
+      (pageChange)="goToPage($event)"
+    />
+  }
+}

@@ -1,0 +1,91 @@
+@if (count() > 0) {
+  <ol class="flex flex-col gap-gutter-md" aria-label="Product images">
+    @for (img of field(); track img; let i = $index, first = $first, last = $last) {
+      <li class="flex flex-col gap-gutter-md rounded-md border border-outline-variant/60 bg-surface-container-lowest/60 p-gutter-md sm:flex-row sm:items-start">
+        <div class="relative shrink-0">
+          <app-product-visual class="aspect-[4/3] w-full rounded-md sm:w-32" [imageUrl]="img().value().url" sizes="(min-width: 640px) 10vw, 100vw" />
+          @if (first) {
+            <span class="absolute top-1.5 left-1.5 rounded-full bg-primary px-2 py-0.5 text-label-sm text-on-primary">Cover</span>
+          }
+        </div>
+        <app-text-field
+          class="min-w-0 flex-1"
+          [field]="img.alt"
+          [label]="'Image ' + (i + 1) + ' description'"
+          hint="What the photo shows, for screen readers and search engines."
+          [required]="false"
+        />
+        @if (!disabled()) {
+          <div class="flex gap-gutter-xs sm:flex-col">
+            <button
+              type="button"
+              (click)="move(i, -1)"
+              [disabled]="first"
+              class="focus-ring inline-flex size-11 items-center justify-center rounded-full text-on-surface-variant transition duration-state-change hover:bg-surface-container-high disabled:opacity-40"
+            >
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_upward</span>
+              <span class="sr-only">Move image {{ i + 1 }} up</span>
+            </button>
+            <button
+              type="button"
+              (click)="move(i, 1)"
+              [disabled]="last"
+              class="focus-ring inline-flex size-11 items-center justify-center rounded-full text-on-surface-variant transition duration-state-change hover:bg-surface-container-high disabled:opacity-40"
+            >
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_downward</span>
+              <span class="sr-only">Move image {{ i + 1 }} down</span>
+            </button>
+            <button
+              type="button"
+              (click)="remove(i)"
+              class="focus-ring inline-flex size-11 items-center justify-center rounded-full text-error transition duration-state-change hover:bg-error-container/60"
+            >
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">delete</span>
+              <span class="sr-only">Remove image {{ i + 1 }}</span>
+            </button>
+          </div>
+        }
+      </li>
+    }
+  </ol>
+}
+
+@if (!disabled() && !full()) {
+  <div
+    class="relative"
+    (dragover)="onDragOver($event)"
+    (dragleave)="dragging.set(false)"
+    (drop)="onDrop($event)"
+  >
+    <input id="product-images" type="file" multiple [accept]="accept" (change)="onPick($event)" class="peer sr-only" />
+    <label
+      for="product-images"
+      class="flex cursor-pointer flex-col items-center gap-gutter-sm rounded-lg border-2 border-dashed px-gutter-lg py-gutter-xl text-center transition duration-state-change peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2"
+      [class]="dragging() ? 'border-primary bg-secondary-container/50' : 'border-outline-variant bg-surface-container-lowest/50 hover:border-primary/60'"
+    >
+      <span class="material-symbols-outlined text-headline-lg text-primary" aria-hidden="true">cloud_upload</span>
+      <span class="text-title-md text-heading">Upload product photos</span>
+      <span class="text-body-sm text-on-surface-variant">
+        Choose files or drop them here. JPEG, PNG or WebP · up to {{ maxImages }} images. The first image is the cover.
+      </span>
+    </label>
+  </div>
+}
+
+<p class="sr-only" aria-live="polite">
+  @if (pending() > 0) {
+    Uploading {{ pending() }} {{ pending() === 1 ? 'image' : 'images' }}…
+  }
+</p>
+@if (pending() > 0) {
+  <p class="flex items-center gap-gutter-sm text-body-sm text-on-surface-variant" aria-hidden="true">
+    <span class="material-symbols-outlined animate-spin text-title-md" aria-hidden="true">progress_activity</span>
+    Uploading {{ pending() }} {{ pending() === 1 ? 'image' : 'images' }}…
+  </p>
+}
+@if (error()) {
+  <p role="alert" class="text-body-sm text-error">{{ error() }}</p>
+}
+@if (full() && !disabled()) {
+  <p class="text-body-sm text-on-surface-variant">This product has the maximum of {{ maxImages }} images.</p>
+}

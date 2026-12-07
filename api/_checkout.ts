@@ -1,0 +1,193 @@
+// Checkout: input validation + the `checkout()` database function (migration 003), which does all
+// pricing and stock checks server-side. Shapes mirror src/app/shared/models/checkout.models.ts.
+import { supabase } from './_supabase.js';
+
+export type PaymentMethod = 'bank_transfer' | 'cash_on_delivery';
+export const PAYMENT_METHODS: readonly PaymentMethod[] = ['bank_transfer', 'cash_on_delivery'];
+
+export interface CheckoutItem {
+  productId: string;
+  quantity: number;
+  options: { name: string; value: string }[];
+}
+
+export interface PlaceOrderInput {
+  idempotencyKey: string;
+  paymentMethod: PaymentMethod;
+  notes: string;
+  customer: { name: string; email: string; phone: string; company: string };
+  shippingAddress: { line1: string; line2: string; city: string; region: string; postalCode: string; country: string };
+  items: CheckoutItem[];
+}
+
+export interface CheckoutResult {
+  orderId: string | null;
+  orderNumber: string | null;
+  currency: string;
+  subtotalCents: number;
+  shippingCents: number;
+  taxCents: number;
+  totalCents: number;
+  lines: {
+    productId: string;
+    sku: string;
+    name: string;
+    options: { name: string; value: string }[];
+    unitPriceCents: number;
+    quantity: number;
+    lineTotalCents: number;
+  }[];
+}
+
+/** A shopper-facing problem (400/409) as opposed to a server fault (500). */
+export class CheckoutError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly sku?: string,
+  ) {
+    super(message);
+  }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID.test(v);
+
+// ── validation ───────────────────────────────────────────────────────────────
+
+function text(v: unknown, field: string, { required = false, max = 200 } = {}): string {
+  const s = typeof v === 'string' ? v.trim() : '';
+  if (required && !s) throw new CheckoutError(400, 'INVALID', `${field} is required.`);
+  if (s.length > max) throw new CheckoutError(400, 'INVALID', `${field} is too long.`);
+  return s;
+}
+
+export function parseItems(raw: unknown): CheckoutItem[] {
+  if (!Array.isArray(raw) || raw.length === 0) throw new CheckoutError(400, 'EMPTY_CART', 'Your cart is empty.');
+  if (raw.length > 50) throw new CheckoutError(400, 'TOO_MANY_ITEMS', 'Too many items in one order.');
+  return raw.map((r) => {
+    const { productId, quantity, options } = (r ?? {}) as Record<string, unknown>;
+    if (!isUuid(productId) || !Number.isInteger(quantity) || (quantity as number) < 1 || (quantity as number) > 99) {
+      throw new CheckoutError(400, 'INVALID', 'One of the cart items is invalid.');
+    }
+    const opts = Array.isArray(options) ? options : [];
+    if (opts.length > 10) throw new CheckoutError(400, 'INVALID', 'One of the cart items is invalid.');
+    return {
+      productId,
+      quantity: quantity as number,
+      options: opts.map((o) => ({
+        name: text((o as Record<string, unknown>)?.['name'], 'Option', { required: true, max: 80 }),
+        value: text((o as Record<string, unknown>)?.['value'], 'Option', { required: true, max: 120 }),
+      })),
+    };
+  });
+}
+
+export function parsePlaceOrder(body: unknown): PlaceOrderInput {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const c = (b['customer'] ?? {}) as Record<string, unknown>;
+  const a = (b['shippingAddress'] ?? {}) as Record<string, unknown>;
+
+  if (!isUuid(b['idempotencyKey'])) throw new CheckoutError(400, 'INVALID', 'Missing checkout session. Refresh and try again.');
+  if (!PAYMENT_METHODS.includes(b['paymentMethod'] as PaymentMethod)) {
+    throw new CheckoutError(400, 'INVALID', 'Choose a payment method.');
+  }
+  const email = text(c['email'], 'Email', { required: true, max: 254 });
+  if (!EMAIL.test(email)) throw new CheckoutError(400, 'INVALID', 'Enter a valid email address.');
+
+  return {
+    idempotencyKey: b['idempotencyKey'] as string,
+    paymentMethod: b['paymentMethod'] as PaymentMethod,
+    notes: text(b['notes'], 'Delivery notes', { max: 1000 }),
+    customer: {
+      name: text(c['name'], 'Full name', { required: true, max: 120 }),
+      email,
+      phone: text(c['phone'], 'Phone', { required: true, max: 40 }),
+      company: text(c['company'], 'Company', { max: 120 }),
+    },
+    shippingAddress: {
+      line1: text(a['line1'], 'Street address', { required: true }),
+      line2: text(a['line2'], 'Address line 2'),
+      city: text(a['city'], 'City', { required: true, max: 100 }),
+      region: text(a['region'], 'Region', { max: 100 }),
+      postalCode: text(a['postalCode'], 'Postal code', { max: 20 }),
+      country: text(a['country'], 'Country', { required: true, max: 60 }),
+    },
+    items: parseItems(b['items']),
+  };
+}
+
+// ── database call ────────────────────────────────────────────────────────────
+
+const MESSAGES: Record<string, (sku?: string) => string> = {
+  EMPTY_CART: () => 'Your cart is empty.',
+  TOO_MANY_ITEMS: () => 'Too many items in one order.',
+  BAD_QUANTITY: () => 'One of the quantities is invalid.',
+  UNAVAILABLE: () => 'An item in your cart is no longer available.',
+  BAD_OPTIONS: (sku) => `The options chosen for ${sku} are no longer offered. Remove it and add it again.`,
+  OUT_OF_STOCK: (sku) => `There isn't enough stock of ${sku} for your order.`,
+};
+
+/** Quote (place = false) or place (place = true) an order. Throws CheckoutError for shopper-facing problems. */
+export async function runCheckout(payload: object, place: boolean): Promise<CheckoutResult> {
+  const { data, error } = await supabase.rpc('checkout', { p_payload: payload, p_place: place });
+  if (error) {
+    // Raised by the function as 'CODE' or 'CODE:SKU'
+    const [code, sku] = (error.message ?? '').split(':');
+    const msg = code ? MESSAGES[code] : undefined;
+    if (msg) throw new CheckoutError(code === 'OUT_OF_STOCK' ? 409 : 400, code!, msg(sku), sku);
+    if (error.code === '22P02') throw new CheckoutError(400, 'UNAVAILABLE', MESSAGES['UNAVAILABLE']!());
+    throw error;
+  }
+  return data as CheckoutResult;
+}
+
+// ── order lookup for the confirmation page ───────────────────────────────────
+
+export async function getOrderForCustomer(id: string) {
+  const { data: o, error } = await supabase
+    .from('orders')
+    .select(
+      `id, order_number, status, payment_status, payment_method, customer_name, customer_email,
+       shipping_address, subtotal_cents, shipping_cents, tax_cents, total_cents, currency, created_at,
+       items:order_items(sku, name, options, unit_price_cents, quantity, line_total_cents)`,
+    )
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!o) return null;
+
+  const { data: settings } = await supabase.from('store_settings').select('payment_instructions, support_email').maybeSingle();
+
+  return {
+    id: o.id,
+    orderNumber: o.order_number,
+    status: o.status,
+    paymentStatus: o.payment_status,
+    paymentMethod: o.payment_method,
+    customerName: o.customer_name,
+    customerEmail: o.customer_email,
+    shippingAddress: o.shipping_address,
+    subtotalCents: o.subtotal_cents,
+    shippingCents: o.shipping_cents,
+    taxCents: o.tax_cents,
+    totalCents: o.total_cents,
+    currency: o.currency,
+    createdAt: o.created_at,
+    paymentInstructions:
+      o.payment_method === 'bank_transfer' && o.payment_status === 'unpaid'
+        ? (settings?.payment_instructions ?? null)
+        : null,
+    supportEmail: settings?.support_email ?? null,
+    items: ((o.items ?? []) as Record<string, unknown>[]).map((i) => ({
+      sku: i['sku'],
+      name: i['name'],
+      options: i['options'],
+      unitPriceCents: i['unit_price_cents'],
+      quantity: i['quantity'],
+      lineTotalCents: i['line_total_cents'],
+    })),
+  };
+}

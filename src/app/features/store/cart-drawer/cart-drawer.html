@@ -1,0 +1,96 @@
+<dialog #dialog aria-labelledby="cart-title" (close)="onClose()" (click)="onDialogClick($event)">
+  <div
+    class="flex h-full flex-col justify-between gap-gutter-lg border-l border-outline-variant bg-surface-container-lowest/95 p-gutter-lg shadow-xl backdrop-blur-xl"
+  >
+    <div class="flex min-h-0 flex-1 flex-col gap-gutter-lg">
+      <div class="flex items-center justify-between border-b border-outline-variant/50 pb-gutter-md">
+        <h2 id="cart-title" class="font-headline text-headline-sm text-heading">
+          Your Cart
+          @if (cart.itemCount()) {
+            <span class="ml-gutter-xs text-body-md text-on-surface-variant tabular-nums">({{ cart.itemCount() }})</span>
+          }
+        </h2>
+        <button
+          type="button"
+          aria-label="Close cart"
+          (click)="cart.closeDrawer()"
+          class="focus-ring inline-flex size-10 items-center justify-center rounded-full bg-surface-container-low text-heading transition duration-state-change hover:bg-surface-container"
+        >
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      @if (cart.isEmpty()) {
+        <div class="flex flex-1 flex-col items-center justify-center gap-gutter-md text-center">
+          <span class="material-symbols-outlined text-[48px] text-on-surface-variant" aria-hidden="true">shopping_bag</span>
+          <p class="text-title-md text-on-surface">Your cart is empty</p>
+          <a
+            routerLink="/catalog"
+            (click)="cart.closeDrawer()"
+            class="focus-ring rounded-full bg-primary px-gutter-lg py-3 text-label-lg text-on-primary transition duration-state-change hover:bg-primary/90"
+            >Browse the catalog</a
+          >
+        </div>
+      } @else {
+        <ul class="-mr-gutter-sm flex min-h-0 flex-1 flex-col gap-gutter-md overflow-y-auto pr-gutter-sm" aria-label="Cart items">
+          @for (line of cart.lines(); track line.key) {
+            <li class="flex gap-gutter-md rounded-lg border border-outline-variant/60 bg-surface-container-lowest/70 p-3">
+              <app-product-visual class="size-16 shrink-0 rounded-md" [imageUrl]="line.imageUrl" [icon]="line.categoryIcon" alt="" />
+              <div class="flex min-w-0 flex-1 flex-col gap-gutter-sm">
+                <a
+                  [routerLink]="['/products', line.slug]"
+                  (click)="cart.closeDrawer()"
+                  class="focus-ring truncate rounded-sm text-label-lg text-heading hover:text-primary"
+                  >{{ line.name }}</a
+                >
+                <span class="font-mono text-mono-sm text-on-surface-variant">{{ line.sku }}</span>
+                @if (line.options.length) {
+                  <span class="text-body-sm text-on-surface-variant">{{ optionsText(line.options) }}</span>
+                }
+                <div class="mt-gutter-xs flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center rounded-full border border-outline-variant" role="group" [attr.aria-label]="'Quantity for ' + line.name">
+                    <button
+                      type="button"
+                      (click)="cart.setQuantity(line.key, line.quantity - 1)"
+                      [attr.aria-label]="line.quantity === 1 ? 'Remove ' + line.name : 'Decrease quantity'"
+                      class="focus-ring inline-flex size-8 items-center justify-center rounded-full text-on-surface hover:bg-surface-container-low"
+                    >
+                      <span class="material-symbols-outlined text-title-md" aria-hidden="true">{{ line.quantity === 1 ? 'delete' : 'remove' }}</span>
+                    </button>
+                    <span class="min-w-6 text-center text-label-lg tabular-nums" aria-live="polite">{{ line.quantity }}</span>
+                    <button
+                      type="button"
+                      (click)="cart.setQuantity(line.key, line.quantity + 1)"
+                      [disabled]="line.quantity >= line.maxQuantity"
+                      aria-label="Increase quantity"
+                      class="focus-ring inline-flex size-8 items-center justify-center rounded-full text-on-surface hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                    </button>
+                  </div>
+                  <span class="font-headline text-title-md text-heading tabular-nums">{{ line.unitPriceCents * line.quantity | money }}</span>
+                </div>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    @if (!cart.isEmpty()) {
+      <div class="flex flex-col gap-gutter-md border-t border-outline-variant/50 pt-gutter-md">
+        <div class="flex items-center justify-between">
+          <span class="text-title-md text-on-surface-variant">Subtotal</span>
+          <span class="font-headline text-headline-sm text-heading tabular-nums">{{ cart.subtotalCents() | money }}</span>
+        </div>
+        <p class="text-body-sm text-on-surface-variant">Shipping and taxes are calculated at checkout.</p>
+        <a
+          routerLink="/checkout"
+          (click)="cart.closeDrawer()"
+          class="focus-ring w-full rounded-full bg-primary py-3 text-center text-label-lg text-on-primary transition duration-state-change hover:bg-primary/90"
+          >Proceed to Checkout</a
+        >
+      </div>
+    }
+  </div>
+</dialog>

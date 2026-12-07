@@ -1,0 +1,294 @@
+/* Declare Tailwind's layer order first so the icon-font import can join the base layer.
+   Google's CSS sets font-size: 24px; unlayered it would beat every text-* utility. */
+@layer theme, base, components, utilities;
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block') layer(base);
+@import 'tailwindcss';
+
+/* Dark mode follows the OS setting (same approach as wedding-inviter). Every colour token below is
+   semantic — `bg-surface`, `text-on-surface`, `text-heading` — and flips under prefers-color-scheme,
+   so templates almost never need a `dark:` variant. Tokens come from html/techbridge_studio_design_system.md. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme {
+  /* ── Brand (fixed in both modes) ── */
+  --color-brand-navy: #071a38;
+  --color-brand-blue: #005ce6;
+  --color-signal-orange: #ff6b00;
+
+  /* ── Status ── */
+  --color-success: #15803d;
+  --color-on-success: #ffffff;
+  --color-success-container: #dcfce7;
+  --color-on-success-container: #14532d;
+  --color-warning: #b45309;
+  --color-on-warning: #ffffff;
+  --color-warning-container: #fef3c7;
+  --color-on-warning-container: #78350f;
+
+  /* ── Semantic palette (light values; dark overrides below) ── */
+  --color-heading: #071a38;
+  --color-primary: #0046b4;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #005ce6;
+  --color-on-primary-container: #ffffff;
+  --color-secondary: #4e5e80;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #d7e2ff;
+  --color-on-secondary-container: #081b39;
+  --color-tertiary: #863500;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #ffdbcc;
+  --color-on-tertiary-container: #351000;
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+  --color-background: #faf8ff;
+  --color-on-background: #191b23;
+  --color-surface: #faf8ff;
+  --color-surface-dim: #d8d9e5;
+  --color-surface-bright: #faf8ff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f2f3ff;
+  --color-surface-container: #ecedf9;
+  --color-surface-container-high: #e7e7f3;
+  --color-surface-container-highest: #e1e2ed;
+  --color-on-surface: #191b23;
+  --color-surface-variant: #dfe2f4;
+  --color-on-surface-variant: #424655;
+  --color-outline: #737686;
+  --color-outline-variant: #c2c6d7;
+  --color-inverse-surface: #2e3039;
+  --color-inverse-on-surface: #eff0fc;
+  --color-inverse-primary: #b3c5ff;
+
+  /* ── Type families ── */
+  --font-headline: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+
+  /* ── Type scale ── */
+  --text-display-lg: 48px;
+  --text-display-lg--line-height: 54px;
+  --text-display-lg--letter-spacing: -0.025em;
+  --text-display-lg--font-weight: 700;
+  --text-display-lg-mobile: 32px;
+  --text-display-lg-mobile--line-height: 38px;
+  --text-display-lg-mobile--letter-spacing: -0.02em;
+  --text-display-lg-mobile--font-weight: 700;
+  --text-headline-lg: 32px;
+  --text-headline-lg--line-height: 38px;
+  --text-headline-lg--letter-spacing: -0.02em;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 30px;
+  --text-headline-md--letter-spacing: -0.015em;
+  --text-headline-md--font-weight: 600;
+  --text-headline-sm: 20px;
+  --text-headline-sm--line-height: 26px;
+  --text-headline-sm--letter-spacing: -0.01em;
+  --text-headline-sm--font-weight: 600;
+  --text-title-lg: 18px;
+  --text-title-lg--line-height: 24px;
+  --text-title-lg--letter-spacing: -0.005em;
+  --text-title-lg--font-weight: 600;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 22px;
+  --text-title-md--font-weight: 600;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 16px;
+  --text-body-sm--letter-spacing: 0.01em;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--letter-spacing: 0.005em;
+  --text-label-lg--font-weight: 500;
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--letter-spacing: 0.02em;
+  --text-label-md--font-weight: 500;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--letter-spacing: 0.03em;
+  --text-label-sm--font-weight: 500;
+  --text-mono-md: 13px;
+  --text-mono-md--line-height: 18px;
+  --text-mono-md--font-weight: 500;
+  --text-mono-sm: 11px;
+  --text-mono-sm--line-height: 16px;
+  --text-mono-sm--letter-spacing: 0.02em;
+  --text-mono-sm--font-weight: 500;
+
+  /* ── Spacing (4px base) ── */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 48px;
+  --spacing-page-margin: 24px;
+  --spacing-page-margin-mobile: 16px;
+
+  /* ── Radii ── */
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  /* ── Motion ── */
+  --ease-state-change: cubic-bezier(0.2, 0, 0, 1);
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-surface-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  --animate-surface-enter: surface-enter 240ms cubic-bezier(0.2, 0, 0, 1);
+  --animate-drawer-enter: drawer-enter 240ms cubic-bezier(0.2, 0, 0, 1);
+
+  @keyframes surface-enter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes drawer-enter {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-heading: #e1e2ed;
+    --color-primary: #b3c5ff;
+    --color-on-primary: #002b74;
+    --color-primary-container: #005ce6;
+    --color-on-primary-container: #dee4ff;
+    --color-secondary: #b6c7ed;
+    --color-on-secondary: #20304f;
+    --color-secondary-container: #364767;
+    --color-on-secondary-container: #d7e2ff;
+    --color-tertiary: #ffb693;
+    --color-on-tertiary: #561f00;
+    --color-tertiary-container: #ad4600;
+    --color-on-tertiary-container: #ffded0;
+    --color-error: #ffb4ab;
+    --color-on-error: #690005;
+    --color-error-container: #93000a;
+    --color-on-error-container: #ffdad6;
+    --color-background: #11131b;
+    --color-on-background: #e1e2ed;
+    --color-surface: #11131b;
+    --color-surface-dim: #11131b;
+    --color-surface-bright: #373942;
+    --color-surface-container-lowest: #0b0e16;
+    --color-surface-container-low: #191b23;
+    --color-surface-container: #1d1f28;
+    --color-surface-container-high: #272a32;
+    --color-surface-container-highest: #32343d;
+    --color-on-surface: #e1e2ed;
+    --color-surface-variant: #424655;
+    --color-on-surface-variant: #c2c6d7;
+    --color-outline: #8c90a1;
+    --color-outline-variant: #424655;
+    --color-inverse-surface: #e1e2ed;
+    --color-inverse-on-surface: #2e3039;
+    --color-inverse-primary: #0055d5;
+    --color-success-container: #14532d;
+    --color-on-success-container: #dcfce7;
+    --color-warning-container: #78350f;
+    --color-on-warning-container: #fef3c7;
+  }
+}
+
+/* ─────────────────────────────────────
+   DESIGN-SYSTEM UTILITIES
+───────────────────────────────────── */
+
+/* Motion durations from the design system (120ms micro-interactions, 240ms surfaces). */
+@utility duration-state-change {
+  transition-duration: 120ms;
+}
+@utility duration-surface-enter {
+  transition-duration: 240ms;
+}
+
+/* Frosted glass panel: translucent surface, 1px specular border, cool ambient shadow. */
+@utility glass-panel {
+  background-color: color-mix(in oklab, var(--color-surface-container-lowest) 75%, transparent);
+  backdrop-filter: blur(24px);
+  border: 1px solid color-mix(in oklab, var(--color-outline-variant) 60%, transparent);
+  box-shadow: 0 1px 2px rgb(7 26 56 / 0.04), 0 8px 24px -12px rgb(7 26 56 / 0.12);
+}
+
+/* Sticky headers / docks — higher blur so content scrolling beneath stays softly visible. */
+@utility glass-bar {
+  background-color: color-mix(in oklab, var(--color-surface-container-lowest) 75%, transparent);
+  backdrop-filter: blur(24px);
+}
+
+/* Visible keyboard focus ring (WCAG 2.4.7). */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* ─────────────────────────────────────
+   ICONS
+───────────────────────────────────── */
+@layer base {
+  .material-symbols-outlined {
+    font-family: 'Material Symbols Outlined';
+    font-weight: normal;
+    font-style: normal;
+    font-size: 24px;
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    overflow: hidden;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    vertical-align: middle;
+    user-select: none;
+    -webkit-font-feature-settings: 'liga';
+    -webkit-font-smoothing: antialiased;
+  }
+  .material-symbols-outlined.icon-fill {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+}
+
+/* ─────────────────────────────────────
+   BASE
+───────────────────────────────────── */
+html {
+  scroll-behavior: smooth;
+  color-scheme: light dark;
+}
+
+body {
+  @apply bg-background font-body text-on-background antialiased;
+}
+
+::selection {
+  @apply bg-secondary-container text-on-secondary-container;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

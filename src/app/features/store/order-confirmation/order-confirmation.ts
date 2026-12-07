@@ -1,0 +1,32 @@
+import { Component, computed, input } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse, httpResource } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
+import { CustomerOrder, PAYMENT_METHOD_LABELS } from '../../../shared/models/checkout.models';
+import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+
+/** /orders/:id — the order's unguessable UUID is the access key (like a receipt link). */
+@Component({
+  selector: 'app-order-confirmation',
+  imports: [RouterLink, DatePipe, MoneyPipe],
+  templateUrl: './order-confirmation.html',
+  host: { class: 'flex flex-col' },
+})
+export class OrderConfirmation {
+  readonly id = input.required<string>();
+
+  protected readonly orderResource = httpResource<CustomerOrder>(
+    () => `/api/store/orders/${encodeURIComponent(this.id())}`,
+  );
+  protected readonly order = computed(() => (this.orderResource.hasValue() ? this.orderResource.value() : null));
+  protected readonly notFound = computed(() => {
+    const err = this.orderResource.error();
+    return err instanceof HttpErrorResponse && err.status === 404;
+  });
+
+  protected readonly paymentLabels = PAYMENT_METHOD_LABELS;
+
+  protected optionsText(options: { value: string }[]): string {
+    return options.map((o) => o.value).join(' • ');
+  }
+}

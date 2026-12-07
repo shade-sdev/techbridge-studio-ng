@@ -1,0 +1,134 @@
+<app-skip-link />
+
+<div class="relative flex min-h-dvh flex-col overflow-x-clip">
+  <app-glass-backdrop />
+
+  <!-- Sticky glass header -->
+  <header class="glass-bar sticky top-0 z-30 border-b border-outline-variant/60">
+    <div class="mx-auto flex max-w-[1280px] items-center justify-between gap-gutter-lg px-page-margin-mobile py-3 sm:px-page-margin">
+      <a routerLink="/" class="focus-ring shrink-0 rounded-md">
+        <app-brand-mark /><span class="sr-only">, home</span>
+      </a>
+
+      <nav aria-label="Storefront categories" class="hidden items-center gap-gutter-lg xl:flex">
+        <a
+          routerLink="/catalog"
+          routerLinkActive="!text-primary"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+          class="focus-ring rounded-sm text-label-lg text-on-surface-variant transition duration-state-change hover:text-heading"
+          >Catalog</a
+        >
+        @for (category of navCategories(); track category.id) {
+          <a
+            routerLink="/catalog"
+            [queryParams]="{ category: category.slug }"
+            routerLinkActive="!text-primary"
+            [routerLinkActiveOptions]="categoryLinkActive"
+            ariaCurrentWhenActive="page"
+            class="focus-ring rounded-sm text-label-lg whitespace-nowrap text-on-surface-variant transition duration-state-change hover:text-heading"
+            >{{ category.name }}</a
+          >
+        }
+      </nav>
+
+      <div class="flex flex-1 items-center justify-end gap-gutter-md lg:max-w-md">
+        <!-- Search (tablet & up; mobile uses the Catalog tab) -->
+        <form [formRoot]="searchForm" role="search" aria-label="Site search" class="hidden flex-1 sm:block">
+          <label for="store-search" class="sr-only">Search products</label>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined pointer-events-none absolute left-3 text-title-lg text-on-surface-variant" aria-hidden="true">search</span>
+            <input
+              id="store-search"
+              type="search"
+              enterkeyhint="search"
+              placeholder="Search parts, equipment, SKUs…"
+              [formField]="searchForm.q"
+              class="w-full rounded-full border border-outline-variant bg-surface-container-lowest/80 py-2 pr-gutter-md pl-10 text-body-md text-on-surface backdrop-blur-md placeholder:text-on-surface-variant transition duration-state-change focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+            />
+          </div>
+        </form>
+
+        <!-- Cart trigger -->
+        <button
+          type="button"
+          (click)="cart.openDrawer()"
+          [attr.aria-label]="'Open cart, ' + cart.itemCount() + (cart.itemCount() === 1 ? ' item' : ' items')"
+          class="focus-ring relative inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest/80 text-heading backdrop-blur-md transition duration-state-change hover:bg-surface-container-low"
+        >
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shopping_bag</span>
+          @if (cart.itemCount()) {
+            <span
+              aria-hidden="true"
+              class="absolute -top-1 -right-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-signal-orange px-1.5 text-label-md text-brand-navy tabular-nums"
+              >{{ cart.itemCount() }}</span
+            >
+          }
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main
+    id="main"
+    tabindex="-1"
+    class="relative z-10 mx-auto flex w-full max-w-[1280px] flex-1 flex-col px-page-margin-mobile pt-gutter-xl pb-24 outline-none sm:px-page-margin lg:pb-gutter-xl"
+  >
+    <router-outlet />
+  </main>
+
+  <footer class="glass-bar relative z-10 mb-16 border-t border-outline-variant/60 lg:mb-0">
+    <div
+      class="mx-auto flex max-w-[1280px] flex-col gap-gutter-md px-page-margin-mobile py-gutter-xl text-body-sm text-on-surface-variant sm:flex-row sm:items-center sm:justify-between sm:px-page-margin"
+    >
+      <app-brand-mark />
+      <div class="flex flex-col gap-gutter-sm sm:items-end">
+        <a routerLink="/admin" class="focus-ring self-start rounded-sm hover:text-heading sm:self-auto">Backoffice</a>
+        <p>© {{ year }} TechBridge Studio. Prices in USD.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Bottom glass tab bar (mobile) -->
+  <nav
+    aria-label="Mobile navigation"
+    class="glass-bar fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-outline-variant/60 px-gutter-lg lg:hidden"
+  >
+    <a
+      routerLink="/"
+      routerLinkActive="!text-primary"
+      [routerLinkActiveOptions]="{ exact: true }"
+      ariaCurrentWhenActive="page"
+      class="focus-ring flex min-w-16 flex-col items-center gap-0.5 rounded-md text-on-surface-variant"
+    >
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">storefront</span>
+      <span class="text-label-md">Shop</span>
+    </a>
+    <a
+      routerLink="/catalog"
+      routerLinkActive="!text-primary"
+      ariaCurrentWhenActive="page"
+      class="focus-ring flex min-w-16 flex-col items-center gap-0.5 rounded-md text-on-surface-variant"
+    >
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">grid_view</span>
+      <span class="text-label-md">Catalog</span>
+    </a>
+    <button
+      type="button"
+      (click)="cart.openDrawer()"
+      class="focus-ring relative flex min-w-16 flex-col items-center gap-0.5 rounded-md text-on-surface-variant"
+    >
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shopping_bag</span>
+      <span class="text-label-md">Cart<span class="sr-only">, {{ cart.itemCount() }} items</span></span>
+      @if (cart.itemCount()) {
+        <span
+          aria-hidden="true"
+          class="absolute -top-1 right-3 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-signal-orange px-1.5 text-label-md text-brand-navy tabular-nums"
+          >{{ cart.itemCount() }}</span
+        >
+      }
+    </button>
+  </nav>
+
+  <app-cart-drawer />
+</div>

@@ -1,0 +1,103 @@
+<app-skip-link target="admin-main" />
+
+<div class="relative flex min-h-dvh">
+  <app-glass-backdrop />
+
+  <!-- Persistent frosted sidebar (desktop) -->
+  <aside
+    class="glass-bar sticky top-0 z-20 hidden h-dvh w-60 shrink-0 flex-col justify-between border-r border-outline-variant/60 p-gutter-lg lg:flex"
+  >
+    <div class="flex flex-col gap-gutter-xl">
+      <a routerLink="/admin" class="focus-ring rounded-md">
+        <app-brand-mark subtitle="Backoffice Ops" /><span class="sr-only">, overview</span>
+      </a>
+
+      <nav aria-label="Backoffice" class="flex flex-col gap-gutter-xs">
+        @for (item of nav; track item.path) {
+          <a
+            [routerLink]="item.path"
+            routerLinkActive="bg-secondary-container/80 !text-on-secondary-container [&>.nav-icon]:text-primary"
+            [routerLinkActiveOptions]="{ exact: item.exact }"
+            ariaCurrentWhenActive="page"
+            class="focus-ring flex items-center gap-gutter-sm rounded-md px-3 py-2.5 text-label-lg text-on-surface-variant transition duration-state-change hover:bg-surface-container-low hover:text-heading"
+          >
+            <span class="nav-icon material-symbols-outlined text-title-lg" aria-hidden="true">{{ item.icon }}</span>
+            {{ item.label }}
+          </a>
+        }
+      </nav>
+    </div>
+
+    <div class="flex flex-col gap-gutter-sm">
+      <a
+        routerLink="/"
+        class="focus-ring flex items-center gap-gutter-sm rounded-md px-3 py-2 text-label-md text-on-surface-variant transition duration-state-change hover:text-heading"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">storefront</span>
+        View storefront
+      </a>
+      <div class="flex items-center gap-gutter-sm rounded-md border border-outline-variant/50 bg-surface-container-low/80 p-3">
+        <span
+          class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary font-headline text-label-md text-on-primary"
+          aria-hidden="true"
+          >{{ auth.initials() }}</span
+        >
+        <span class="flex min-w-0 flex-1 flex-col">
+          <span class="truncate text-label-md text-heading">{{ auth.user()?.name }}</span>
+          <span class="truncate text-body-sm text-on-surface-variant capitalize">{{ auth.user()?.role }}</span>
+        </span>
+        <button
+          type="button"
+          (click)="logout()"
+          aria-label="Sign out"
+          class="focus-ring inline-flex size-8 items-center justify-center rounded-full text-on-surface-variant transition duration-state-change hover:bg-surface-container-high hover:text-on-surface"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Workspace -->
+  <div class="relative z-10 flex min-w-0 flex-1 flex-col pb-20 lg:pb-0">
+    <header
+      class="glass-bar sticky top-0 z-20 flex items-center justify-between gap-gutter-md border-b border-outline-variant/60 px-page-margin-mobile py-3 sm:px-gutter-lg"
+    >
+      <div class="flex items-center gap-gutter-sm">
+        <img src="logo-mark.png" width="32" height="32" alt="" class="size-8 lg:hidden" />
+        <h1 class="font-headline text-headline-sm text-heading sm:text-headline-md">{{ heading() }}</h1>
+      </div>
+      <button
+        type="button"
+        (click)="logout()"
+        class="focus-ring inline-flex items-center gap-gutter-xs rounded-full border border-outline-variant px-3 py-1.5 text-label-md text-on-surface-variant transition duration-state-change hover:text-on-surface lg:hidden"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+        Sign out
+      </button>
+    </header>
+
+    <main id="admin-main" tabindex="-1" class="flex flex-1 flex-col px-page-margin-mobile py-gutter-lg outline-none sm:px-gutter-lg">
+      <router-outlet />
+    </main>
+  </div>
+
+  <!-- Bottom glass nav (mobile) -->
+  <nav
+    aria-label="Backoffice"
+    class="glass-bar fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-outline-variant/60 px-gutter-sm pt-gutter-sm pb-[max(env(safe-area-inset-bottom),8px)] lg:hidden"
+  >
+    @for (item of nav; track item.path) {
+      <a
+        [routerLink]="item.path"
+        routerLinkActive="!text-primary"
+        [routerLinkActiveOptions]="{ exact: item.exact }"
+        ariaCurrentWhenActive="page"
+        class="focus-ring flex min-w-16 flex-col items-center gap-0.5 rounded-md px-gutter-sm py-gutter-xs text-label-sm text-on-surface-variant"
+      >
+        <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">{{ item.icon }}</span>
+        {{ item.label }}
+      </a>
+    }
+  </nav>
+</div>

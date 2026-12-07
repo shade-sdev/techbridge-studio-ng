@@ -1,0 +1,102 @@
+<div class="flex flex-wrap items-center justify-between gap-gutter-md">
+  <p class="text-body-lg text-on-surface-variant">
+    Welcome back, <span class="text-heading">{{ auth.user()?.name }}</span>.
+  </p>
+  @if (auth.canEdit()) {
+    <a
+      routerLink="/admin/inventory/new"
+      class="focus-ring inline-flex items-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-2.5 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90"
+    >
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+      Add Product
+    </a>
+  }
+</div>
+
+@if (stats.error()) {
+  <div role="alert" class="glass-panel flex flex-wrap items-center justify-between gap-gutter-md rounded-lg p-gutter-lg">
+    <p class="text-title-md text-on-surface">Couldn't load the dashboard</p>
+    <button type="button" (click)="stats.reload()" class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low">
+      Retry
+    </button>
+  </div>
+} @else if (!stats.hasValue()) {
+  <ul class="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 xl:grid-cols-4" aria-busy="true" aria-label="Loading dashboard">
+    @for (s of [1, 2, 3, 4]; track s) {
+      <li class="glass-panel h-32 animate-pulse rounded-lg"></li>
+    }
+  </ul>
+} @else {
+  @let s = stats.value();
+
+  <!-- KPIs -->
+  <ul class="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 xl:grid-cols-4" aria-label="Key figures">
+    @for (kpi of kpis(); track kpi.label) {
+      <li>
+        <a
+          [routerLink]="kpi.link"
+          [queryParams]="kpi.queryParams"
+          class="glass-panel focus-ring flex h-full flex-col gap-gutter-sm rounded-lg p-gutter-lg transition duration-state-change hover:border-primary/50"
+        >
+          <span class="flex items-center justify-between">
+            <span class="text-label-lg text-on-surface-variant">{{ kpi.label }}</span>
+            <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">{{ kpi.icon }}</span>
+          </span>
+          <span class="font-headline text-headline-md text-heading tabular-nums">{{ kpi.value }}</span>
+          <span class="text-body-sm text-on-surface-variant">{{ kpi.detail }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+
+  <div class="grid items-start gap-gutter-lg xl:grid-cols-12">
+    <!-- Recent orders -->
+    <section aria-labelledby="recent-title" class="glass-panel flex flex-col overflow-hidden rounded-lg xl:col-span-8">
+      <div class="flex items-center justify-between gap-gutter-md p-gutter-lg pb-gutter-md">
+        <h2 id="recent-title" class="font-headline text-title-lg text-heading">Recent orders</h2>
+        <a routerLink="/admin/orders" class="focus-ring inline-flex items-center gap-gutter-xs rounded-sm text-label-lg text-primary hover:underline">
+          All orders <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+        </a>
+      </div>
+      @if (s.recentOrders.length) {
+        <app-order-table [orders]="s.recentOrders" caption="Recent orders" />
+      } @else {
+        <p class="px-gutter-lg pb-gutter-lg text-body-md text-on-surface-variant">No orders yet.</p>
+      }
+    </section>
+
+    <!-- Low stock -->
+    <section aria-labelledby="low-title" class="glass-panel flex flex-col gap-gutter-md rounded-lg p-gutter-lg xl:col-span-4">
+      <div class="flex items-center justify-between gap-gutter-md">
+        <h2 id="low-title" class="font-headline text-title-lg text-heading">Low stock</h2>
+        <a routerLink="/admin/inventory" [queryParams]="{ stock: 'low' }" class="focus-ring rounded-sm text-label-lg text-primary hover:underline">View all</a>
+      </div>
+      @if (s.lowStock.length) {
+        <ul class="flex flex-col divide-y divide-outline-variant/40">
+          @for (p of s.lowStock; track p.id) {
+            <li class="flex items-center justify-between gap-gutter-md py-3">
+              <div class="flex min-w-0 flex-col">
+                <a [routerLink]="['/admin/inventory', p.id]" class="focus-ring truncate rounded-sm text-title-md text-heading hover:text-primary hover:underline">{{ p.name }}</a>
+                <span class="text-body-sm tabular-nums" [class]="p.stock === 0 ? 'text-error' : 'text-on-surface-variant'">
+                  <span class="font-mono">{{ p.sku }}</span> · {{ p.stock === 0 ? 'Out of stock' : p.stock + ' left' }}
+                </span>
+              </div>
+              @if (auth.canEdit()) {
+                <button
+                  type="button"
+                  (click)="restock(p)"
+                  [disabled]="restocking() === p.id"
+                  class="focus-ring inline-flex min-h-11 shrink-0 items-center rounded-full border border-outline-variant px-gutter-md text-label-lg text-primary tabular-nums transition duration-state-change hover:bg-secondary-container/60 disabled:opacity-50"
+                >
+                  +{{ restockUnits }}<span class="sr-only">&nbsp;units to {{ p.name }}</span>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="text-body-md text-on-surface-variant">Every active product is well stocked.</p>
+      }
+    </section>
+  </div>
+}

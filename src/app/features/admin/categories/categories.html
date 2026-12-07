@@ -1,0 +1,114 @@
+<!-- Toolbar -->
+<div class="flex flex-wrap items-end justify-between gap-gutter-md">
+  <p class="max-w-2xl text-body-md text-on-surface-variant">
+    Categories group products in the store menu, on the home page and in catalogue filters. They appear in the order listed here.
+  </p>
+  @if (auth.canEdit()) {
+    <a
+      #addLink
+      routerLink="/admin/categories/new"
+      class="focus-ring inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-2.5 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90"
+    >
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+      Add Category
+    </a>
+  }
+</div>
+
+<p class="sr-only" aria-live="polite">{{ announcement() }}</p>
+
+@if (list.isLoading() && !list.hasValue()) {
+  <div class="glass-panel flex flex-col gap-gutter-sm rounded-lg p-gutter-lg" aria-busy="true" aria-label="Loading categories">
+    @for (s of [1, 2, 3, 4]; track s) {
+      <div class="h-16 animate-pulse rounded-md bg-surface-container-high/60"></div>
+    }
+  </div>
+} @else if (list.error()) {
+  <div role="alert" class="glass-panel flex flex-wrap items-center justify-between gap-gutter-md rounded-lg p-gutter-lg">
+    <p class="text-title-md text-on-surface">Couldn't load categories</p>
+    <button
+      type="button"
+      (click)="list.reload()"
+      class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low"
+    >
+      Retry
+    </button>
+  </div>
+} @else if (rows().length === 0) {
+  <section class="glass-panel flex flex-col items-start gap-gutter-md rounded-lg p-gutter-xl">
+    <span class="material-symbols-outlined text-headline-lg text-primary" aria-hidden="true">category</span>
+    <h2 class="font-headline text-headline-sm text-heading">No categories yet</h2>
+    <p class="text-body-md text-on-surface-variant">Add a category to start grouping products in the store.</p>
+  </section>
+} @else {
+  <ul class="glass-panel flex flex-col divide-y divide-outline-variant/40 overflow-hidden rounded-lg" aria-label="Categories" [attr.aria-busy]="busy()">
+    @for (c of rows(); track c.id; let i = $index, first = $first, last = $last) {
+      <li class="flex flex-wrap items-center gap-gutter-md p-gutter-md sm:flex-nowrap sm:px-gutter-lg">
+        <span class="inline-flex size-12 shrink-0 items-center justify-center rounded-md bg-secondary-container/70 text-primary" aria-hidden="true">
+          <span class="material-symbols-outlined text-headline-sm">{{ c.icon }}</span>
+        </span>
+
+        <div class="flex min-w-0 flex-1 flex-col gap-gutter-xs">
+          <a [routerLink]="['/admin/categories', c.id]" class="focus-ring self-start rounded-sm text-title-md text-heading hover:text-primary hover:underline">
+            {{ c.name }}
+          </a>
+          <span class="truncate font-mono text-mono-sm text-on-surface-variant">/catalog?category={{ c.slug }}</span>
+          @if (c.description) {
+            <p class="line-clamp-2 text-body-sm text-on-surface-variant">{{ c.description }}</p>
+          }
+        </div>
+
+        <a
+          routerLink="/admin/inventory"
+          [queryParams]="{ category: c.id }"
+          class="focus-ring shrink-0 rounded-full border border-outline-variant px-gutter-md py-1.5 text-label-md text-primary tabular-nums hover:bg-secondary-container/60"
+        >
+          {{ c.productCount }} {{ c.productCount === 1 ? 'product' : 'products' }}<span class="sr-only">&nbsp;in {{ c.name }}</span>
+        </a>
+
+        @if (auth.canEdit()) {
+          <div class="flex shrink-0 items-center gap-gutter-xs">
+            <button
+              type="button"
+              [id]="'move-up-' + c.id"
+              (click)="move(i, -1)"
+              [disabled]="first || busy()"
+              class="focus-ring inline-flex size-11 items-center justify-center rounded-full text-on-surface-variant transition duration-state-change hover:bg-surface-container-low hover:text-heading disabled:opacity-40"
+            >
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_upward</span>
+              <span class="sr-only">Move {{ c.name }} up</span>
+            </button>
+            <button
+              type="button"
+              [id]="'move-down-' + c.id"
+              (click)="move(i, 1)"
+              [disabled]="last || busy()"
+              class="focus-ring inline-flex size-11 items-center justify-center rounded-full text-on-surface-variant transition duration-state-change hover:bg-surface-container-low hover:text-heading disabled:opacity-40"
+            >
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_downward</span>
+              <span class="sr-only">Move {{ c.name }} down</span>
+            </button>
+            <button
+              type="button"
+              (click)="askDelete(c)"
+              [disabled]="busy()"
+              class="focus-ring inline-flex size-11 items-center justify-center rounded-full text-error transition duration-state-change hover:bg-error-container/60 disabled:opacity-40"
+            >
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">delete</span>
+              <span class="sr-only">Delete {{ c.name }}</span>
+            </button>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}
+
+<app-confirm-dialog
+  [(open)]="confirmOpen"
+  [title]="'Delete ' + (deleting()?.name ?? 'category') + '?'"
+  [message]="deleteMessage()"
+  confirmLabel="Delete category"
+  [danger]="true"
+  (confirmed)="remove()"
+/>

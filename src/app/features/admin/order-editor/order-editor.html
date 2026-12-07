@@ -1,0 +1,283 @@
+<!-- Page header -->
+<div class="flex flex-wrap items-end justify-between gap-gutter-md">
+  <div class="flex flex-col gap-gutter-sm">
+    <a
+      [routerLink]="isNew() ? '/admin/orders' : ['/admin/orders', id()]"
+      class="focus-ring inline-flex items-center gap-gutter-xs self-start rounded-sm text-label-lg text-on-surface-variant hover:text-heading"
+    >
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+      {{ isNew() ? 'Orders' : 'Back to order' }}
+    </a>
+    <h2 class="font-headline text-headline-sm text-heading sm:text-headline-md">
+      {{ isNew() ? 'New order' : (order.hasValue() ? 'Edit ' + order.value().orderNumber : 'Edit order') }}
+    </h2>
+  </div>
+
+  @if (!readOnly() && (isNew() || order.hasValue())) {
+    <div class="flex items-center gap-gutter-sm">
+      <a
+        [routerLink]="isNew() ? '/admin/orders' : ['/admin/orders', id()]"
+        class="focus-ring rounded-full border border-outline-variant px-gutter-lg py-2.5 text-label-lg text-heading transition duration-state-change hover:bg-surface-container-low"
+        >Cancel</a
+      >
+      <button
+        type="submit"
+        form="order-form"
+        [disabled]="orderForm().submitting() || !products.hasValue()"
+        class="focus-ring inline-flex items-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-2.5 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">{{ isNew() ? 'add' : 'save' }}</span>
+        @if (orderForm().submitting()) {
+          Saving…
+        } @else {
+          {{ isNew() ? 'Create order' : 'Save changes' }}
+        }
+      </button>
+    </div>
+  }
+</div>
+
+@if (readOnly()) {
+  <p class="flex items-center gap-gutter-sm rounded-md bg-secondary-container/70 px-gutter-md py-3 text-body-md text-on-secondary-container">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
+    Your account is read-only, so orders can't be created or changed here.
+  </p>
+}
+
+@if (serverError()) {
+  <div role="alert" class="flex items-start gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
+    {{ serverError() }}
+  </div>
+}
+
+@if ((id() && order.isLoading() && !order.hasValue()) || (products.isLoading() && !products.hasValue())) {
+  <div class="grid gap-gutter-lg lg:grid-cols-12" aria-busy="true" aria-label="Loading order">
+    <div class="glass-panel h-80 animate-pulse rounded-lg lg:col-span-8"></div>
+    <div class="glass-panel h-56 animate-pulse rounded-lg lg:col-span-4"></div>
+  </div>
+} @else if ((id() && order.error()) || products.error()) {
+  <section class="glass-panel flex flex-col items-start gap-gutter-md rounded-lg p-gutter-xl">
+    <span class="material-symbols-outlined text-headline-lg text-error" aria-hidden="true">search_off</span>
+    <h3 class="font-headline text-headline-sm text-heading">We couldn't load this page</h3>
+    <p class="text-body-md text-on-surface-variant">The order may have been deleted, or the connection dropped.</p>
+    <div class="flex gap-gutter-sm">
+      <button
+        type="button"
+        (click)="order.reload(); products.reload()"
+        class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low"
+      >
+        Retry
+      </button>
+      <a routerLink="/admin/orders" class="focus-ring rounded-full px-gutter-md py-gutter-sm text-label-lg text-primary hover:underline">Back to orders</a>
+    </div>
+  </section>
+} @else {
+  <form
+    id="order-form"
+    #formEl
+    [formRoot]="orderForm"
+    (submit)="focusFirstInvalid(formEl)"
+    novalidate
+    class="grid items-start gap-gutter-lg lg:grid-cols-12"
+  >
+    <div class="flex min-w-0 flex-col gap-gutter-lg lg:col-span-8">
+      <!-- Items -->
+      <fieldset [disabled]="readOnly()" class="glass-panel flex min-w-0 flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Items</legend>
+        <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Items</h3>
+
+        @if (itemsLocked()) {
+          <p class="flex items-start gap-gutter-sm rounded-md bg-surface-container-low px-gutter-md py-3 text-body-md text-on-surface-variant">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">lock</span>
+            Items can only be changed while an order is pending and unpaid. You can still update the customer, address,
+            payment method and notes.
+          </p>
+          <ul class="flex flex-col divide-y divide-outline-variant/60">
+            @for (item of order.value()!.items; track $index) {
+              <li class="flex flex-wrap items-baseline justify-between gap-gutter-sm py-gutter-sm">
+                <span class="flex min-w-0 flex-col gap-gutter-xs">
+                  <span class="text-body-md text-heading">{{ item.quantity }} × {{ item.name }}</span>
+                  <span class="font-mono text-body-sm text-on-surface-variant">
+                    {{ item.sku }}
+                    @for (opt of item.options; track opt.name) {
+                      · {{ opt.name }}: {{ opt.value }}
+                    }
+                  </span>
+                </span>
+                <span class="text-body-md text-heading">{{ item.lineTotalCents | money }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <ol class="flex flex-col gap-gutter-md">
+            @for (item of orderForm.items; track item; let i = $index) {
+              @let view = lineViews()[i];
+              <li class="flex flex-col gap-gutter-md rounded-md border border-outline-variant/70 bg-surface-container-lowest/50 p-gutter-md">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <p class="text-label-lg text-heading">Line {{ i + 1 }}</p>
+                  <button
+                    type="button"
+                    (click)="removeLine(i, formEl)"
+                    [disabled]="orderForm.items().value().length === 1"
+                    class="focus-ring inline-flex items-center gap-gutter-xs rounded-full px-gutter-sm py-1.5 text-label-md text-error hover:bg-error-container/60 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+                    Remove<span class="sr-only"> line {{ i + 1 }}</span>
+                  </button>
+                </div>
+
+                @if (view?.missing && !item.productId().value()) {
+                  <p class="flex items-start gap-gutter-sm rounded-md bg-tertiary-container/70 px-gutter-md py-2 text-body-sm text-on-tertiary-container">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">warning</span>
+                    Was “{{ view.missing }}”, which has been deleted. Choose a replacement or remove this line.
+                  </p>
+                }
+
+                <div class="grid gap-gutter-md sm:grid-cols-[minmax(0,1fr)_7rem]">
+                  <div class="flex min-w-0 flex-col gap-gutter-sm">
+                    <label [for]="'line-' + i + '-product'" class="text-label-md text-heading">Product</label>
+                    <select
+                      [id]="'line-' + i + '-product'"
+                      [formField]="item.productId"
+                      [attr.aria-invalid]="item.productId().touched() && item.productId().invalid()"
+                      [attr.aria-describedby]="item.productId().touched() && item.productId().invalid() ? 'line-' + i + '-product-error' : null"
+                      class="w-full rounded-md border border-outline-variant bg-surface-container-lowest/80 px-gutter-md py-3 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none aria-invalid:border-error disabled:opacity-70"
+                    >
+                      <option value="">Choose a product…</option>
+                      @for (p of productList(); track p.id) {
+                        <option [value]="p.id">{{ p.sku }} — {{ p.name }} ({{ p.stock }} in stock)</option>
+                      }
+                    </select>
+                    @if (item.productId().touched() && item.productId().invalid()) {
+                      <p [id]="'line-' + i + '-product-error'" class="text-body-sm text-error">{{ item.productId().errors()[0]?.message }}</p>
+                    }
+                  </div>
+                  <div class="flex flex-col gap-gutter-sm">
+                    <label [for]="'line-' + i + '-qty'" class="text-label-md text-heading">Quantity</label>
+                    <input
+                      [id]="'line-' + i + '-qty'"
+                      type="text"
+                      inputmode="numeric"
+                      [formField]="item.quantity"
+                      [attr.aria-invalid]="item.quantity().touched() && item.quantity().invalid()"
+                      [attr.aria-describedby]="item.quantity().touched() && item.quantity().invalid() ? 'line-' + i + '-qty-error' : null"
+                      class="w-full rounded-md border border-outline-variant bg-surface-container-lowest/80 px-gutter-md py-3 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none aria-invalid:border-error disabled:opacity-70"
+                    />
+                    @if (item.quantity().touched() && item.quantity().invalid()) {
+                      <p [id]="'line-' + i + '-qty-error'" class="text-body-sm text-error">{{ item.quantity().errors()[0]?.message }}</p>
+                    }
+                  </div>
+                </div>
+
+                @if (view?.options?.length) {
+                  <div class="grid gap-gutter-md sm:grid-cols-2">
+                    @for (opt of view.options; track opt.name; let j = $index) {
+                      <div class="flex flex-col gap-gutter-sm">
+                        <label [for]="'line-' + i + '-opt-' + j" class="text-label-md text-heading">{{ opt.name }}</label>
+                        <select
+                          [id]="'line-' + i + '-opt-' + j"
+                          (change)="setOption(i, opt.name, $event)"
+                          class="w-full rounded-md border border-outline-variant bg-surface-container-lowest/80 px-gutter-md py-3 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none disabled:opacity-70"
+                        >
+                          @for (v of opt.values; track v.label) {
+                            <option [value]="v.label" [selected]="v.label === opt.value">
+                              {{ v.label }}{{ v.priceDeltaCents ? ' (' + (v.priceDeltaCents > 0 ? '+' : '−') + ((v.priceDeltaCents < 0 ? -v.priceDeltaCents : v.priceDeltaCents) | money) + ')' : '' }}
+                            </option>
+                          }
+                        </select>
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (view?.product) {
+                  <p class="flex flex-wrap justify-between gap-gutter-sm text-body-sm text-on-surface-variant">
+                    <span>{{ view.unitCents | money }} each</span>
+                    <span class="text-label-lg text-heading">{{ view.lineCents | money }}</span>
+                  </p>
+                }
+              </li>
+            }
+          </ol>
+
+          <button
+            id="add-line"
+            type="button"
+            (click)="addLine(formEl)"
+            [disabled]="orderForm.items().value().length >= maxLines"
+            class="focus-ring inline-flex items-center gap-gutter-sm self-start rounded-full border border-outline-variant px-gutter-md py-2 text-label-lg text-primary transition duration-state-change hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            Add line
+          </button>
+        }
+      </fieldset>
+
+      <!-- Customer -->
+      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Customer</legend>
+        <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Customer</h3>
+        <div class="grid gap-gutter-lg sm:grid-cols-2">
+          <app-text-field [field]="orderForm.name" label="Full name" autocomplete="off" />
+          <app-text-field [field]="orderForm.company" label="Company" [required]="false" autocomplete="off" />
+          <app-text-field [field]="orderForm.email" label="Email" type="email" autocomplete="off" />
+          <app-text-field [field]="orderForm.phone" label="Phone" type="tel" autocomplete="off" />
+        </div>
+      </fieldset>
+
+      <!-- Shipping address -->
+      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Shipping address</legend>
+        <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Shipping address</h3>
+        <app-text-field [field]="orderForm.line1" label="Street address" autocomplete="off" />
+        <app-text-field [field]="orderForm.line2" label="Apartment, suite, unit" [required]="false" autocomplete="off" />
+        <div class="grid gap-gutter-lg sm:grid-cols-2">
+          <app-text-field [field]="orderForm.city" label="City" autocomplete="off" />
+          <app-text-field [field]="orderForm.region" label="Region / district" [required]="false" autocomplete="off" />
+          <app-text-field [field]="orderForm.postalCode" label="Postal code" [required]="false" autocomplete="off" />
+          <app-text-field [field]="orderForm.country" label="Country" autocomplete="off" />
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="flex min-w-0 flex-col gap-gutter-lg lg:sticky lg:top-24 lg:col-span-4">
+      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Payment and notes</legend>
+        <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Payment</h3>
+        <div class="flex flex-col gap-gutter-sm">
+          <label for="order-payment" class="text-label-md text-heading">Payment method</label>
+          <select
+            id="order-payment"
+            [formField]="orderForm.paymentMethod"
+            class="w-full rounded-md border border-outline-variant bg-surface-container-lowest/80 px-gutter-md py-3 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none disabled:opacity-70"
+          >
+            @for (m of paymentOptions; track m[0]) {
+              <option [value]="m[0]">{{ m[1].label }}</option>
+            }
+          </select>
+        </div>
+        <app-text-field [field]="orderForm.notes" label="Notes" [required]="false" [multiline]="true" [rows]="4" />
+      </fieldset>
+
+      <section aria-labelledby="order-summary-title" class="glass-panel flex flex-col gap-gutter-sm rounded-lg p-gutter-lg">
+        <h3 id="order-summary-title" class="text-title-md text-heading">Summary</h3>
+        @if (itemsLocked()) {
+          <p class="flex justify-between gap-gutter-sm text-body-md">
+            <span class="text-on-surface-variant">Total</span>
+            <span class="text-title-md text-heading">{{ order.value()!.totalCents | money }}</span>
+          </p>
+        } @else {
+          <p class="flex justify-between gap-gutter-sm text-body-md">
+            <span class="text-on-surface-variant">Items subtotal</span>
+            <span class="text-title-md text-heading">{{ subtotal() | money }}</span>
+          </p>
+          <p class="text-body-sm text-on-surface-variant">
+            Prices, shipping and tax are recalculated from the current catalogue when you save. Stock is reserved for the
+            new items{{ isNew() ? '' : ' and returned for the old ones' }}.
+          </p>
+        }
+      </section>
+    </div>
+  </form>
+}
