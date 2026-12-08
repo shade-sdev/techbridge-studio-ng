@@ -105,7 +105,7 @@ export async function getReceiptBusiness(): Promise<ReceiptBusiness> {
   };
 }
 
-/** e.g. TechBridge-receipt-TB-10010.pdf */
+/** e.g. TechBridge-receipt-BRN-1875-2026-0012.pdf */
 export function receiptFileName(o: ReceiptOrder): string {
   return `TechBridge-${isPaid(o) ? 'receipt' : 'invoice'}-${o.orderNumber.replace(/[^A-Za-z0-9-]/g, '')}.pdf`;
 }
@@ -299,8 +299,11 @@ export async function buildReceiptPdf(o: ReceiptOrder, biz: ReceiptBusiness): Pr
   textCenter(kind.toUpperCase(), titleCenter, titleTop, 22, bold);
   textCenter(`${kind} #: ${o.orderNumber}`, titleCenter, titleTop - 26, 17, bold);
   textCenter(`Date: ${shopDateTime(o.createdAt)}`, titleCenter, titleTop - 50, 15, bold);
-  drawBarcode(page, o.orderNumber, 420, titleTop - 22, RIGHT - 420, 34);
-  textCenter(o.orderNumber, (420 + RIGHT) / 2, titleTop - 34, 8, mono);
+  // BRN-1875-YYYY-XXXX is 18 characters, so the barcode gets as much width as the title allows
+  // (the title line ends near x≈390) to keep its narrowest bar around 0.23 mm for scanners.
+  const barcodeX = 404;
+  drawBarcode(page, o.orderNumber, barcodeX, titleTop - 22, RIGHT - barcodeX, 34);
+  textCenter(o.orderNumber, (barcodeX + RIGHT) / 2, titleTop - 34, 8, mono);
 
   // ── Bill to / payment box ──
   const a = o.shippingAddress;
