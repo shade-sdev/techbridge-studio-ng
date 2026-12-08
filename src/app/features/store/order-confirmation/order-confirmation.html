@@ -9,7 +9,7 @@
         <p class="text-body-lg text-on-surface-variant">
           Thanks, {{ o.customerName }}. Your order
           <span class="font-mono text-mono-md text-heading">{{ o.orderNumber }}</span>
-          was placed {{ o.createdAt | date: 'MMM d, y, h:mm a' }}.
+          was placed on {{ o.createdAt | date: 'MMM d, y' }} at {{ o.createdAt | date: 'h:mm a' }}
         </p>
       </div>
       <p class="text-body-md text-on-surface-variant">
@@ -90,9 +90,20 @@
       </address>
     </div>
 
-    <a routerLink="/catalog" class="focus-ring self-start rounded-full border border-outline-variant bg-surface-container-lowest/80 px-gutter-lg py-3 text-label-lg text-heading hover:bg-surface-container-low">
-      Continue shopping
-    </a>
+    <div class="flex flex-wrap gap-gutter-md">
+      @if (customer.isLoggedIn()) {
+        <a
+          [routerLink]="['/account/orders', o.id]"
+          class="focus-ring inline-flex items-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-3 text-label-lg text-on-primary shadow-sm hover:bg-primary/90"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_shipping</span>
+          Track in your account
+        </a>
+      }
+      <a routerLink="/catalog" class="focus-ring rounded-full border border-outline-variant bg-surface-container-lowest/80 px-gutter-lg py-3 text-label-lg text-heading hover:bg-surface-container-low">
+        Continue shopping
+      </a>
+    </div>
   </section>
 } @else if (notFound()) {
   <section class="glass-panel mx-auto flex max-w-xl flex-col items-center gap-gutter-md rounded-xl p-section text-center">

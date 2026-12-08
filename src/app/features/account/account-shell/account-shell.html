@@ -1,0 +1,41 @@
+<div class="flex flex-wrap items-end justify-between gap-gutter-md">
+  <div class="flex flex-col gap-gutter-sm">
+    <p class="text-label-lg text-on-surface-variant">My account</p>
+    <h1 class="font-headline text-headline-md text-heading sm:text-headline-lg">Hi, {{ auth.firstName() || 'there' }}</h1>
+  </div>
+  <button
+    type="button"
+    (click)="signOut()"
+    class="focus-ring inline-flex items-center gap-gutter-sm rounded-full border border-outline-variant px-gutter-md py-2 text-label-lg text-heading transition duration-state-change hover:bg-surface-container-low"
+  >
+    <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+    Sign out
+  </button>
+</div>
+
+<nav aria-label="My account" class="-mx-page-margin-mobile overflow-x-auto px-page-margin-mobile sm:mx-0 sm:px-0">
+  <ul class="flex gap-gutter-sm">
+    <li>
+      <a
+        routerLink="/account"
+        [attr.aria-current]="section() === 'orders' ? 'page' : null"
+        class="focus-ring inline-flex items-center gap-gutter-sm rounded-full border border-outline-variant bg-surface-container-lowest/70 px-gutter-md py-1.5 text-label-lg whitespace-nowrap text-on-surface-variant transition duration-state-change hover:text-heading aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-on-primary"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
+        Orders
+      </a>
+    </li>
+    <li>
+      <a
+        routerLink="/account/profile"
+        [attr.aria-current]="section() === 'profile' ? 'page' : null"
+        class="focus-ring inline-flex items-center gap-gutter-sm rounded-full border border-outline-variant bg-surface-container-lowest/70 px-gutter-md py-1.5 text-label-lg whitespace-nowrap text-on-surface-variant transition duration-state-change hover:text-heading aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-on-primary"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">manage_accounts</span>
+        Profile &amp; security
+      </a>
+    </li>
+  </ul>
+</nav>
+
+<router-outlet />

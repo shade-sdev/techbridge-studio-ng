@@ -1,0 +1,195 @@
+<!-- Page header -->
+<div class="flex flex-wrap items-end justify-between gap-gutter-md">
+  <div class="flex flex-col gap-gutter-sm">
+    <a routerLink="/admin/customers" class="focus-ring inline-flex items-center gap-gutter-xs self-start rounded-sm text-label-lg text-on-surface-variant hover:text-heading">
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+      Customers
+    </a>
+    <h2 class="font-headline text-headline-sm text-heading sm:text-headline-md">{{ name() }}</h2>
+  </div>
+
+  @if (customer.hasValue() && auth.canEdit()) {
+    <div class="flex items-center gap-gutter-sm">
+      <a
+        routerLink="/admin/customers"
+        class="focus-ring rounded-full border border-outline-variant px-gutter-lg py-2.5 text-label-lg text-heading transition duration-state-change hover:bg-surface-container-low"
+        >Cancel</a
+      >
+      <button
+        type="submit"
+        form="customer-form"
+        [disabled]="customerForm().submitting() || deleting()"
+        class="focus-ring inline-flex items-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-2.5 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">save</span>
+        {{ customerForm().submitting() ? 'Saving…' : 'Save changes' }}
+      </button>
+    </div>
+  }
+</div>
+
+@if (serverError()) {
+  <div role="alert" class="flex items-start gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
+    {{ serverError() }}
+  </div>
+}
+
+@if (customer.isLoading() && !customer.hasValue()) {
+  <div class="grid gap-gutter-lg lg:grid-cols-12" aria-busy="true" aria-label="Loading customer">
+    <div class="glass-panel h-80 animate-pulse rounded-lg lg:col-span-8"></div>
+    <div class="glass-panel h-40 animate-pulse rounded-lg lg:col-span-4"></div>
+  </div>
+} @else if (customer.error()) {
+  <section class="glass-panel flex flex-col items-start gap-gutter-md rounded-lg p-gutter-xl">
+    <span class="material-symbols-outlined text-headline-lg text-error" aria-hidden="true">person_off</span>
+    <h3 class="font-headline text-headline-sm text-heading">We couldn't load this customer</h3>
+    <p class="text-body-md text-on-surface-variant">The account may have been deleted, or the connection dropped.</p>
+    <div class="flex gap-gutter-sm">
+      <button
+        type="button"
+        (click)="customer.reload()"
+        class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low"
+      >
+        Retry
+      </button>
+      <a routerLink="/admin/customers" class="focus-ring rounded-full px-gutter-md py-gutter-sm text-label-lg text-primary hover:underline">Back to customers</a>
+    </div>
+  </section>
+} @else if (customer.hasValue()) {
+  @let c = customer.value();
+
+  @if (!auth.canEdit()) {
+    <p class="flex items-center gap-gutter-sm rounded-md bg-surface-container-low px-gutter-md py-3 text-body-md text-on-surface-variant">
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
+      You have view-only access. Ask an admin to change this account.
+    </p>
+  }
+
+  <form id="customer-form" #formEl [formRoot]="customerForm" (submit)="focusFirstInvalid(formEl)" novalidate class="grid items-start gap-gutter-lg lg:grid-cols-12">
+    <div class="flex min-w-0 flex-col gap-gutter-lg lg:col-span-8">
+      <fieldset class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Contact details</legend>
+        <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Contact details</h3>
+        <div class="grid gap-gutter-lg sm:grid-cols-2">
+          <app-text-field [field]="customerForm.name" label="Name" autocomplete="off" />
+          <app-text-field [field]="customerForm.email" label="Email" type="email" autocomplete="off" hint="They sign in with this." />
+          <app-text-field [field]="customerForm.phone" label="Phone" type="tel" autocomplete="off" [required]="false" />
+          <app-text-field [field]="customerForm.company" label="Company" autocomplete="off" [required]="false" />
+        </div>
+      </fieldset>
+
+      @if (auth.canEdit()) {
+        <fieldset class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+          <legend class="sr-only">Set a new password</legend>
+          <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Set a new password</h3>
+          <div class="grid gap-gutter-lg sm:grid-cols-2">
+            <app-text-field
+              [field]="customerForm.password"
+              label="New password"
+              type="password"
+              autocomplete="new-password"
+              [required]="false"
+              [hint]="passwordHint"
+            />
+            <app-text-field [field]="customerForm.confirmPassword" label="Confirm password" type="password" autocomplete="new-password" [required]="false" />
+          </div>
+        </fieldset>
+      }
+    </div>
+
+    <div class="flex min-w-0 flex-col gap-gutter-lg lg:sticky lg:top-24 lg:col-span-4">
+      <section aria-labelledby="customer-summary-title" class="glass-panel flex flex-col gap-gutter-md rounded-lg p-gutter-lg">
+        <h3 id="customer-summary-title" class="font-headline text-title-lg text-heading">Summary</h3>
+        <dl class="grid grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <dt class="text-label-md text-on-surface-variant">Orders</dt>
+            <dd class="text-title-lg text-heading tabular-nums">{{ c.orderCount }}</dd>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <dt class="text-label-md text-on-surface-variant">Spent</dt>
+            <dd class="text-title-lg text-heading tabular-nums">{{ c.totalSpentCents | money }}</dd>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <dt class="text-label-md text-on-surface-variant">Joined</dt>
+            <dd class="text-body-md text-heading">{{ c.createdAt | date: 'MMM d, y' }}</dd>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <dt class="text-label-md text-on-surface-variant">Last sign-in</dt>
+            <dd class="text-body-md text-heading">{{ c.lastLoginAt ? (c.lastLoginAt | date: 'MMM d, y') : 'Never' }}</dd>
+          </div>
+        </dl>
+        <p class="text-body-sm text-on-surface-variant">Spent excludes cancelled and refunded orders.</p>
+      </section>
+
+      <fieldset class="glass-panel flex flex-col gap-gutter-md rounded-lg p-gutter-lg">
+        <legend class="sr-only">Access</legend>
+        <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Access</h3>
+        <label class="flex cursor-pointer items-start gap-gutter-sm has-disabled:cursor-not-allowed has-disabled:opacity-70">
+          <input type="checkbox" [formField]="customerForm.isBlocked" aria-describedby="customer-blocked-hint" class="mt-1 size-4 shrink-0 accent-error" />
+          <span class="text-label-lg text-heading">Block this account</span>
+        </label>
+        <p id="customer-blocked-hint" class="text-body-sm text-on-surface-variant">
+          Blocked customers can't sign in or see their orders, and are signed out on their next action. They can still check out as a guest.
+        </p>
+      </fieldset>
+
+      @if (auth.canEdit()) {
+        <section aria-labelledby="customer-delete-title" class="flex flex-col items-start gap-gutter-sm rounded-lg border border-error/40 p-gutter-lg">
+          <h3 id="customer-delete-title" class="text-title-md text-heading">Delete account</h3>
+          <p class="text-body-sm text-on-surface-variant">Removes their sign-in for good. Their orders are kept, as guest orders.</p>
+          <button
+            type="button"
+            (click)="confirmOpen.set(true)"
+            [disabled]="deleting()"
+            class="focus-ring inline-flex items-center gap-gutter-sm rounded-full border border-error px-gutter-md py-2 text-label-lg text-error transition duration-state-change hover:bg-error-container/60 disabled:opacity-60"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+            {{ deleting() ? 'Deleting…' : 'Delete account' }}
+          </button>
+        </section>
+      }
+    </div>
+  </form>
+
+  <!-- Their orders -->
+  <section aria-labelledby="customer-orders-title" class="flex flex-col gap-gutter-md">
+    <h3 id="customer-orders-title" class="font-headline text-title-lg text-heading">Orders</h3>
+    @if (orders.isLoading() && !orders.hasValue()) {
+      <div class="glass-panel h-32 animate-pulse rounded-lg" aria-busy="true" aria-label="Loading orders"></div>
+    } @else if (orders.error()) {
+      <div role="alert" class="glass-panel flex flex-wrap items-center justify-between gap-gutter-md rounded-lg p-gutter-lg">
+        <p class="text-title-md text-on-surface">Couldn't load their orders</p>
+        <button
+          type="button"
+          (click)="orders.reload()"
+          class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low"
+        >
+          Retry
+        </button>
+      </div>
+    } @else if (orders.hasValue() && orders.value().items.length) {
+      <div class="glass-panel overflow-hidden rounded-lg" [attr.aria-busy]="orders.isLoading()">
+        <app-order-table [orders]="orders.value().items" [caption]="'Orders by ' + c.name" />
+      </div>
+      <app-pager
+        label="Customer order pages"
+        [page]="orders.value().page"
+        [pageSize]="orders.value().pageSize"
+        [total]="orders.value().total"
+        (pageChange)="ordersPage.set($event)"
+      />
+    } @else {
+      <p class="glass-panel rounded-lg p-gutter-lg text-body-md text-on-surface-variant">No orders placed while signed in to this account yet.</p>
+    }
+  </section>
+
+  <app-confirm-dialog
+    [(open)]="confirmOpen"
+    [title]="'Delete ' + c.name + '\'s account?'"
+    message="They won't be able to sign in or see their orders again. Their orders stay in the backoffice as guest orders. This can't be undone — to remove access temporarily, block the account instead."
+    confirmLabel="Delete account"
+    [danger]="true"
+    (confirmed)="remove()"
+  />
+}

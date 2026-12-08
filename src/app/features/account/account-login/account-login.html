@@ -1,0 +1,44 @@
+<section aria-labelledby="login-title" class="flex w-full max-w-md flex-col gap-gutter-lg">
+  <div class="flex flex-col gap-gutter-sm text-center">
+    <h1 id="login-title" class="font-headline text-headline-lg text-heading">Sign in</h1>
+    <p class="text-body-md text-on-surface-variant">Track your orders and check out faster.</p>
+  </div>
+
+  @if (sessionExpired) {
+    <p role="status" class="flex items-center gap-gutter-sm rounded-md bg-warning-container px-gutter-md py-3 text-body-md text-on-warning-container">
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
+      You've been signed out. Please sign in again.
+    </p>
+  }
+
+  <form #formEl [formRoot]="loginForm" (submit)="focusFirstInvalid(formEl)" novalidate class="glass-panel flex flex-col gap-gutter-lg rounded-xl p-gutter-lg sm:p-gutter-xl">
+    <app-text-field [field]="loginForm.email" label="Email" type="email" autocomplete="email" />
+    <app-text-field [field]="loginForm.password" label="Password" type="password" autocomplete="current-password" />
+
+    @if (serverError()) {
+      <div role="alert" class="flex items-start gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
+        {{ serverError() }}
+      </div>
+    }
+
+    <button
+      type="submit"
+      [disabled]="loginForm().submitting()"
+      class="focus-ring inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-3 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">login</span>
+      {{ loginForm().submitting() ? 'Signing in…' : 'Sign in' }}
+    </button>
+  </form>
+
+  <p class="text-center text-body-md text-on-surface-variant">
+    New here?
+    <a
+      routerLink="/account/register"
+      [queryParams]="{ returnUrl: returnUrl() ?? null }"
+      class="focus-ring rounded-sm text-label-lg text-primary underline"
+      >Create an account</a
+    >
+  </p>
+</section>

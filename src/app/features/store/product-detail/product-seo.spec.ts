@@ -39,7 +39,7 @@ describe('productSeo', () => {
     expect(item['image']).toEqual(['https://cdn.example/a.webp', 'https://cdn.example/b.webp']);
     expect(item['offers']).toMatchObject({
       price: '349.50',
-      priceCurrency: 'USD',
+      priceCurrency: 'CAD',
       availability: 'https://schema.org/OutOfStock',
       url: `${ORIGIN}/products/bench-psu`,
     });
@@ -47,7 +47,7 @@ describe('productSeo', () => {
 
   it('includes the category in the breadcrumb trail', () => {
     const [, crumbs] = productSeo(product, ORIGIN).jsonLd as { itemListElement: { name: string; position: number }[] }[];
-    expect(crumbs.itemListElement.map((c) => c.name)).toEqual(['Catalog', 'Power', 'Bench PSU </script>']);
+    expect(crumbs.itemListElement.map((c) => c.name)).toEqual(['Catalogue', 'Power', 'Bench PSU </script>']);
     expect(crumbs.itemListElement.at(-1)?.position).toBe(3);
   });
 

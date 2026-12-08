@@ -1,0 +1,99 @@
+<!-- Toolbar -->
+<div class="flex flex-wrap items-end justify-between gap-gutter-md">
+  <p class="max-w-2xl text-body-md text-on-surface-variant">
+    People who can sign in to the backoffice. Admins can change everything; viewers can only look. Blocking or deleting an
+    account signs that person out straight away.
+  </p>
+  <a
+    id="add-user"
+    routerLink="/admin/users/new"
+    class="focus-ring inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-2.5 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90"
+  >
+    <span class="material-symbols-outlined text-title-md" aria-hidden="true">person_add</span>
+    Add User
+  </a>
+</div>
+
+@if (list.isLoading() && !list.hasValue()) {
+  <div class="glass-panel flex flex-col gap-gutter-sm rounded-lg p-gutter-lg" aria-busy="true" aria-label="Loading users">
+    @for (s of [1, 2, 3]; track s) {
+      <div class="h-16 animate-pulse rounded-md bg-surface-container-high/60"></div>
+    }
+  </div>
+} @else if (list.error()) {
+  <div role="alert" class="glass-panel flex flex-wrap items-center justify-between gap-gutter-md rounded-lg p-gutter-lg">
+    <p class="text-title-md text-on-surface">Couldn't load users</p>
+    <button
+      type="button"
+      (click)="list.reload()"
+      class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low"
+    >
+      Retry
+    </button>
+  </div>
+} @else {
+  <ul class="glass-panel flex flex-col divide-y divide-outline-variant/40 overflow-hidden rounded-lg" aria-label="Users" [attr.aria-busy]="busy()">
+    @for (u of rows(); track u.id) {
+      @let isMe = u.id === meId();
+      <li class="flex flex-wrap items-center gap-gutter-md p-gutter-md sm:flex-nowrap sm:px-gutter-lg">
+        <span
+          class="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary-container font-headline text-label-lg text-on-secondary-container"
+          aria-hidden="true"
+          >{{ u.name.charAt(0).toUpperCase() }}</span
+        >
+
+        <div class="flex min-w-0 flex-1 flex-col gap-gutter-xs">
+          <span class="flex flex-wrap items-center gap-gutter-sm">
+            <a [routerLink]="['/admin/users', u.id]" class="focus-ring rounded-sm text-title-md text-heading hover:text-primary hover:underline">
+              {{ u.name }}
+            </a>
+            @if (isMe) {
+              <span class="text-label-md text-on-surface-variant">(you)</span>
+            }
+          </span>
+          <span class="truncate text-body-sm text-on-surface-variant">{{ u.email }}</span>
+          <span class="text-body-sm text-on-surface-variant">Added {{ u.createdAt | date: 'MMM d, y' }}</span>
+        </div>
+
+        <div class="flex shrink-0 flex-wrap items-center gap-gutter-xs">
+          <app-status-pill [tone]="u.role === 'admin' ? 'info' : 'neutral'">{{ roleLabels[u.role].label }}</app-status-pill>
+          @if (u.isBlocked) {
+            <app-status-pill tone="error">Blocked</app-status-pill>
+          } @else {
+            <app-status-pill tone="success">Active</app-status-pill>
+          }
+        </div>
+
+        <div class="flex shrink-0 items-center gap-gutter-xs">
+          <a
+            [routerLink]="['/admin/users', u.id]"
+            class="focus-ring inline-flex size-11 items-center justify-center rounded-full text-on-surface-variant transition duration-state-change hover:bg-surface-container-low hover:text-heading"
+          >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">edit</span>
+            <span class="sr-only">Edit {{ u.name }}</span>
+          </a>
+          @if (!isMe) {
+            <button
+              type="button"
+              (click)="askDelete(u)"
+              [disabled]="busy()"
+              class="focus-ring inline-flex size-11 items-center justify-center rounded-full text-error transition duration-state-change hover:bg-error-container/60 disabled:opacity-40"
+            >
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">delete</span>
+              <span class="sr-only">Delete {{ u.name }}</span>
+            </button>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+}
+
+<app-confirm-dialog
+  [(open)]="confirmOpen"
+  [title]="'Delete ' + (deleting()?.name ?? 'account') + '?'"
+  message="They lose access to the backoffice immediately. Orders and products are not affected. This can't be undone — to remove access temporarily, block the account instead."
+  confirmLabel="Delete account"
+  [danger]="true"
+  (confirmed)="remove()"
+/>

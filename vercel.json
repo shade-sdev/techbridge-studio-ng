@@ -9,11 +9,12 @@
     { "source": "/sitemap.xml", "destination": "/api/store?path=sitemap" },
     { "source": "/api/admin/:path*", "destination": "/api/admin?path=:path*" },
     { "source": "/api/store/:path*", "destination": "/api/store?path=:path*" },
+    { "source": "/api/account/:path*", "destination": "/api/account?path=:path*" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
-      "source": "/admin/:path*",
+      "source": "/(admin|account)/:path*",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {

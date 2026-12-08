@@ -116,6 +116,17 @@
         @if (o.customerPhone) {
           <a [href]="'tel:' + o.customerPhone" class="focus-ring self-start rounded-sm text-body-md text-primary hover:underline">{{ o.customerPhone }}</a>
         }
+        @if (o.customerId) {
+          <a
+            [routerLink]="['/admin/customers', o.customerId]"
+            class="focus-ring mt-gutter-xs inline-flex items-center gap-gutter-xs self-start rounded-sm text-label-lg text-primary hover:underline"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_circle</span>
+            Customer account
+          </a>
+        } @else {
+          <p class="mt-gutter-xs text-body-sm text-on-surface-variant">Guest checkout</p>
+        }
       </section>
 
       <!-- Shipping -->

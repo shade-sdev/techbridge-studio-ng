@@ -2,7 +2,7 @@
   <!-- Breadcrumb -->
   <nav aria-label="Breadcrumb">
     <ol class="flex flex-wrap items-center gap-gutter-sm text-label-md text-on-surface-variant">
-      <li><a routerLink="/catalog" class="focus-ring rounded-sm hover:text-primary">Catalog</a></li>
+      <li><a routerLink="/catalog" class="focus-ring rounded-sm hover:text-primary">Catalogue</a></li>
       @if (p.category; as cat) {
         <li aria-hidden="true" class="flex"><span class="material-symbols-outlined text-[16px] leading-none">chevron_right</span></li>
         <li>
@@ -180,7 +180,7 @@
     <span class="material-symbols-outlined text-[48px] text-primary" aria-hidden="true">search_off</span>
     <h1 class="font-headline text-headline-lg text-heading">Product not found</h1>
     <p class="text-body-lg text-on-surface-variant">It may have been discontinued or renamed.</p>
-    <a routerLink="/catalog" class="focus-ring rounded-full bg-primary px-gutter-lg py-3 text-label-lg text-on-primary hover:bg-primary/90">Browse the catalog</a>
+    <a routerLink="/catalog" class="focus-ring rounded-full bg-primary px-gutter-lg py-3 text-label-lg text-on-primary hover:bg-primary/90">Browse the catalogue</a>
   </section>
 } @else if (productResource.error()) {
   <div role="alert" class="glass-panel flex items-start gap-gutter-md rounded-lg p-gutter-lg">

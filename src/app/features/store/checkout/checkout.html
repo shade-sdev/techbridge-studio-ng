@@ -11,7 +11,7 @@
         class="focus-ring inline-flex items-center gap-gutter-xs rounded-full px-gutter-sm py-gutter-xs text-label-lg text-on-surface-variant hover:text-heading"
       >
         <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
-        <span>Back<span class="sr-only sm:not-sr-only">&nbsp;to Catalog</span></span>
+        <span>Back<span class="sr-only sm:not-sr-only">&nbsp;to Catalogue</span></span>
       </a>
       <a routerLink="/" class="focus-ring rounded-md">
         <app-brand-mark subtitle="Secure Checkout" /><span class="sr-only">, home</span>
@@ -29,7 +29,7 @@
         <span class="material-symbols-outlined text-[48px] text-on-surface-variant" aria-hidden="true">shopping_bag</span>
         <h1 class="font-headline text-headline-md text-heading">Your cart is empty</h1>
         <p class="text-body-md text-on-surface-variant">Add some items before checking out.</p>
-        <a routerLink="/catalog" class="focus-ring rounded-full bg-primary px-gutter-lg py-3 text-label-lg text-on-primary hover:bg-primary/90">Browse the catalog</a>
+        <a routerLink="/catalog" class="focus-ring rounded-full bg-primary px-gutter-lg py-3 text-label-lg text-on-primary hover:bg-primary/90">Browse the catalogue</a>
       </section>
     } @else {
       <div class="grid grid-cols-1 items-start gap-gutter-xl lg:grid-cols-12">
@@ -37,6 +37,20 @@
         <form #formEl [formRoot]="checkoutForm" (submit)="focusFirstInvalid(formEl)" aria-labelledby="checkout-title" class="order-2 flex flex-col gap-gutter-lg lg:order-1 lg:col-span-7">
           <section class="glass-panel flex flex-col gap-gutter-lg rounded-xl p-gutter-lg sm:p-gutter-xl">
             <h1 id="checkout-title" class="font-headline text-headline-md text-heading">Shipping &amp; Dispatch</h1>
+
+            @if (customer.customer(); as me) {
+              <p class="flex items-start gap-gutter-sm rounded-md bg-surface-container-low px-gutter-md py-3 text-body-md text-on-surface-variant">
+                <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">account_circle</span>
+                <span>Signed in as <strong class="text-heading">{{ me.email }}</strong>. This order will be saved to your account.</span>
+              </p>
+            } @else {
+              <p class="flex flex-wrap items-center gap-x-gutter-sm gap-y-1 rounded-md bg-surface-container-low px-gutter-md py-3 text-body-md text-on-surface-variant">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
+                Have an account?
+                <a routerLink="/account/login" [queryParams]="{ returnUrl: '/checkout' }" class="focus-ring rounded-sm text-label-lg text-primary underline underline-offset-4">Sign in</a>
+                to track this order, or check out as a guest.
+              </p>
+            }
 
             <div class="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
               <app-text-field [field]="checkoutForm.name" label="Full name" autocomplete="name" />
@@ -50,10 +64,13 @@
 
             <div class="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
               <app-text-field [field]="checkoutForm.city" label="City" autocomplete="address-level2" />
-              <app-text-field [field]="checkoutForm.region" label="Region / State" autocomplete="address-level1" [required]="false" />
-              <app-text-field [field]="checkoutForm.postalCode" label="Postal code" autocomplete="postal-code" [required]="false" />
-              <app-text-field [field]="checkoutForm.country" label="Country" autocomplete="country-name" />
+              <app-province-field [field]="checkoutForm.region" />
+              <app-text-field [field]="checkoutForm.postalCode" label="Postal code" autocomplete="postal-code" />
             </div>
+            <p class="flex items-center gap-gutter-sm text-body-sm text-on-surface-variant">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">flag</span>
+              We ship within Canada.
+            </p>
 
             <app-text-field [field]="checkoutForm.notes" label="Delivery notes" [required]="false" [multiline]="true" />
           </section>

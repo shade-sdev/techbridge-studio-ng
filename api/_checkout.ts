@@ -1,6 +1,7 @@
 // Checkout: input validation + the `checkout()` database function (migration 003), which does all
 // pricing and stock checks server-side. Shapes mirror src/app/shared/models/checkout.models.ts.
 import { supabase } from './_supabase.js';
+import { SHIP_COUNTRY, parsePostalCode, parseProvince } from './_canada.js';
 
 export type PaymentMethod = 'bank_transfer' | 'cash_on_delivery';
 export const PAYMENT_METHODS: readonly PaymentMethod[] = ['bank_transfer', 'cash_on_delivery'];
@@ -96,6 +97,11 @@ export function parsePlaceOrder(body: unknown): PlaceOrderInput {
   }
   const email = text(c['email'], 'Email', { required: true, max: 254 });
   if (!EMAIL.test(email)) throw new CheckoutError(400, 'INVALID', 'Enter a valid email address.');
+  // We ship within Canada only; the country is always Canada, whatever the client sent.
+  const province = parseProvince(a['region']);
+  if (!province) throw new CheckoutError(400, 'INVALID', 'Choose a province or territory.');
+  const postalCode = parsePostalCode(a['postalCode']);
+  if (!postalCode) throw new CheckoutError(400, 'INVALID', 'Enter a Canadian postal code, like K1A 0B1.');
 
   return {
     idempotencyKey: b['idempotencyKey'] as string,
@@ -111,9 +117,9 @@ export function parsePlaceOrder(body: unknown): PlaceOrderInput {
       line1: text(a['line1'], 'Street address', { required: true }),
       line2: text(a['line2'], 'Address line 2'),
       city: text(a['city'], 'City', { required: true, max: 100 }),
-      region: text(a['region'], 'Region', { max: 100 }),
-      postalCode: text(a['postalCode'], 'Postal code', { max: 20 }),
-      country: text(a['country'], 'Country', { required: true, max: 60 }),
+      region: province,
+      postalCode,
+      country: SHIP_COUNTRY,
     },
     items: parseItems(b['items']),
   };

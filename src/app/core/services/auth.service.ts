@@ -53,6 +53,22 @@ export class AuthService {
     );
   }
 
+  /**
+   * Re-reads the signed-in account (name and role may have been changed by another admin).
+   * A blocked or deleted account gets a 401 here, which the interceptor turns into a logout.
+   */
+  refresh(): void {
+    if (!this._token()) return;
+    this.http.get<AuthUser>('/api/admin/me').subscribe({ next: (user) => this.setUser(user), error: () => undefined });
+  }
+
+  /** After editing your own account. */
+  setUser(user: AuthUser): void {
+    const next: AuthUser = { id: user.id, email: user.email, name: user.name, role: user.role };
+    writeStorage(AuthService.USER_KEY, JSON.stringify(next));
+    this._user.set(next);
+  }
+
   logout(reason: LogoutReason = 'manual'): void {
     this.clearStorage();
     this._token.set(null);

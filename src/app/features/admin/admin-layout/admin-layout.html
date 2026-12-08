@@ -13,7 +13,7 @@
       </a>
 
       <nav aria-label="Backoffice" class="flex flex-col gap-gutter-xs">
-        @for (item of nav; track item.path) {
+        @for (item of nav(); track item.path) {
           <a
             [routerLink]="item.path"
             routerLinkActive="bg-secondary-container/80 !text-on-secondary-container [&>.nav-icon]:text-primary"
@@ -64,7 +64,7 @@
       class="glass-bar sticky top-0 z-20 flex items-center justify-between gap-gutter-md border-b border-outline-variant/60 px-page-margin-mobile py-3 sm:px-gutter-lg"
     >
       <div class="flex items-center gap-gutter-sm">
-        <img src="logo-mark.png" width="32" height="32" alt="" class="size-8 lg:hidden" />
+        <img src="logo-mark.png" width="32" height="32" alt="" class="size-8 dark:rounded-md dark:bg-white dark:p-0.5 lg:hidden" />
         <h1 class="font-headline text-headline-sm text-heading sm:text-headline-md">{{ heading() }}</h1>
       </div>
       <button
@@ -87,16 +87,16 @@
     aria-label="Backoffice"
     class="glass-bar fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-outline-variant/60 px-gutter-sm pt-gutter-sm pb-[max(env(safe-area-inset-bottom),8px)] lg:hidden"
   >
-    @for (item of nav; track item.path) {
+    @for (item of nav(); track item.path) {
       <a
         [routerLink]="item.path"
         routerLinkActive="!text-primary"
         [routerLinkActiveOptions]="{ exact: item.exact }"
         ariaCurrentWhenActive="page"
-        class="focus-ring flex min-w-16 flex-col items-center gap-0.5 rounded-md px-gutter-sm py-gutter-xs text-label-sm text-on-surface-variant"
+        class="focus-ring flex max-w-24 min-w-0 flex-1 flex-col items-center gap-0.5 rounded-md py-gutter-xs text-label-sm text-on-surface-variant"
       >
         <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">{{ item.icon }}</span>
-        {{ item.label }}
+        <span class="w-full truncate text-center tracking-normal">{{ item.label }}</span>
       </a>
     }
   </nav>

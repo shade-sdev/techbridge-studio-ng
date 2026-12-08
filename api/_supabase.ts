@@ -85,3 +85,12 @@ export async function getCategories(): Promise<Category[]> {
   if (error) throw error;
   return (data ?? []).map(transformCategory);
 }
+
+/**
+ * PostgREST/Postgres errors meaning the database is older than this code: a function (PGRST202),
+ * table (PGRST205/42P01) or column (42703/PGRST204) it uses doesn't exist — a migration hasn't been run.
+ */
+export function isMissingSchema(err: unknown): boolean {
+  const code = (err as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && ['PGRST202', 'PGRST204', 'PGRST205', '42P01', '42703'].includes(code);
+}

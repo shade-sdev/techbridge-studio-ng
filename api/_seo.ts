@@ -26,6 +26,8 @@ export function robotsTxt(origin: string): string {
     'Disallow: /orders/',
     'Disallow: /api/admin',
     'Disallow: /api/auth',
+    'Disallow: /account',
+    'Disallow: /api/account',
     '',
     `Sitemap: ${origin}/sitemap.xml`,
     '',

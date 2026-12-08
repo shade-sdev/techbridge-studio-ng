@@ -2,9 +2,10 @@ import { SkipLink } from '../../../shared/components/skip-link/skip-link';
 import { Component, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
-import { FormRoot, email, form, maxLength, required } from '@angular/forms/signals';
+import { FormRoot, email, form, maxLength, pattern, required } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { CartService } from '../../../core/services/cart.service';
+import { CustomerAuthService } from '../../../core/services/customer-auth.service';
 import {
   CheckoutItem,
   CheckoutResult,
@@ -17,6 +18,8 @@ import { BrandMark } from '../../../shared/components/brand-mark/brand-mark';
 import { GlassBackdrop } from '../../../shared/components/glass-backdrop/glass-backdrop';
 import { ProductVisual } from '../../../shared/components/product-visual/product-visual';
 import { TextField } from '../../../shared/components/text-field/text-field';
+import { ProvinceField } from '../../../shared/components/province-field/province-field';
+import { POSTAL_CODE_RE, SHIP_COUNTRY, formatPostalCode } from '../../../shared/models/canada';
 import { CartDrawer } from '../cart-drawer/cart-drawer';
 
 interface CheckoutModel {
@@ -42,7 +45,7 @@ function apiMessage(err: unknown, fallback: string): string {
 
 @Component({
   selector: 'app-checkout',
-  imports: [SkipLink, RouterLink, FormRoot, MoneyPipe, BrandMark, GlassBackdrop, ProductVisual, TextField, CartDrawer],
+  imports: [SkipLink, RouterLink, FormRoot, MoneyPipe, BrandMark, GlassBackdrop, ProductVisual, TextField, ProvinceField, CartDrawer],
   templateUrl: './checkout.html',
 })
 export class Checkout {
@@ -50,6 +53,7 @@ export class Checkout {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   protected readonly cart = inject(CartService);
+  protected readonly customer = inject(CustomerAuthService);
 
   protected readonly paymentMethods = Object.entries(PAYMENT_METHOD_LABELS) as [
     PaymentMethod,
@@ -86,7 +90,7 @@ export class Checkout {
     city: '',
     region: '',
     postalCode: '',
-    country: '',
+    country: SHIP_COUNTRY,
     paymentMethod: 'bank_transfer',
     notes: '',
   });
@@ -106,16 +110,21 @@ export class Checkout {
       maxLength(p.line2, 200);
       required(p.city, { message: 'Enter your city' });
       maxLength(p.city, 100);
-      maxLength(p.region, 100);
-      maxLength(p.postalCode, 20);
-      required(p.country, { message: 'Enter your country' });
-      maxLength(p.country, 60);
+      required(p.region, { message: 'Choose your province or territory' });
+      required(p.postalCode, { message: 'Enter your postal code' });
+      pattern(p.postalCode, POSTAL_CODE_RE, { message: 'Enter a Canadian postal code, like K1A 0B1' });
       maxLength(p.notes, 1000, { message: 'Keep notes under 1,000 characters' });
     },
     { submission: { action: async (f) => this.placeOrder(f().value()) } },
   );
 
   constructor() {
+    // Signed in: start from the account's contact details (still editable for this order).
+    const me = this.customer.customer();
+    if (me) {
+      this.model.update((m) => ({ ...m, name: me.name, email: me.email, phone: me.phone, company: me.company }));
+    }
+
     // Keep the cart drawer's prices in step with what the server quoted.
     effect(() => {
       const t = this.totals();
@@ -151,8 +160,8 @@ export class Checkout {
         line2: v.line2,
         city: v.city,
         region: v.region,
-        postalCode: v.postalCode,
-        country: v.country,
+        postalCode: formatPostalCode(v.postalCode),
+        country: SHIP_COUNTRY,
       },
       items: this.items(),
     };

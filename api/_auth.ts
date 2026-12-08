@@ -23,14 +23,56 @@ export interface TokenPayload {
 const TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
 
 export function signToken(payload: Omit<TokenPayload, 'exp'>): string {
-  const full: TokenPayload = { ...payload, exp: Date.now() + TOKEN_TTL_MS };
+  return signJwt({ ...payload, exp: Date.now() + TOKEN_TTL_MS });
+}
+
+/** Staff token only: anything without a staff role (e.g. a customer token) is refused. */
+export function verifyToken(token: string): TokenPayload | null {
+  const p = verifyJwt(token);
+  return p && isStaffRole(p['role']) && typeof p['sub'] === 'string' && p['aud'] === undefined
+    ? (p as unknown as TokenPayload)
+    : null;
+}
+
+// ── customer tokens ──
+// Marked aud: "customer" and carry no staff role, so verifyToken() refuses them — and
+// verifyCustomerToken() refuses staff tokens. A shopper account never opens the backoffice.
+
+export interface CustomerTokenPayload {
+  sub: string;
+  email: string;
+  aud: 'customer';
+  exp: number;
+}
+
+const CUSTOMER_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+export function signCustomerToken(c: { id: string; email: string }): string {
+  return signJwt({ sub: c.id, email: c.email, aud: 'customer', exp: Date.now() + CUSTOMER_TOKEN_TTL_MS });
+}
+
+export function verifyCustomerToken(token: string): CustomerTokenPayload | null {
+  const p = verifyJwt(token);
+  return p && p['aud'] === 'customer' && typeof p['sub'] === 'string' ? (p as unknown as CustomerTokenPayload) : null;
+}
+
+/** The request's Bearer token, if it sent one. */
+export function bearer(req: VercelRequest): string | null {
+  const auth = req.headers['authorization'];
+  return typeof auth === 'string' && auth.startsWith('Bearer ') ? auth.slice(7) : null;
+}
+
+// ── HS256 primitives ──
+
+function signJwt(full: { exp: number } & Record<string, unknown>): string {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const body = Buffer.from(JSON.stringify(full)).toString('base64url');
   const sig = createHmac('sha256', SECRET).update(`${header}.${body}`).digest('base64url');
   return `${header}.${body}.${sig}`;
 }
 
-export function verifyToken(token: string): TokenPayload | null {
+/** Signature and expiry only — callers decide what kind of token they accept. */
+function verifyJwt(token: string): Record<string, unknown> | null {
   try {
     const parts = token.split('.');
     if (parts.length !== 3) return null;
@@ -39,8 +81,8 @@ export function verifyToken(token: string): TokenPayload | null {
     const sigBuf = Buffer.from(sig, 'base64url');
     const expBuf = Buffer.from(expected, 'base64url');
     if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) return null;
-    const payload = JSON.parse(Buffer.from(body, 'base64url').toString()) as TokenPayload;
-    if (Date.now() > payload.exp) return null;
+    const payload = JSON.parse(Buffer.from(body, 'base64url').toString()) as Record<string, unknown>;
+    if (typeof payload['exp'] !== 'number' || Date.now() > payload['exp']) return null;
     return payload;
   } catch {
     return null;

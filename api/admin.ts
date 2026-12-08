@@ -4,7 +4,7 @@
 // which we split ourselves. It also keeps the Hobby plan's 12-function cap out of reach:
 // adding a resource here does NOT add a function. (Same pattern as wedding-inviter.)
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { supabase } from './_supabase.js';
+import { isMissingSchema, supabase } from './_supabase.js';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { requireStaff, type TokenPayload } from './_auth.js';
 import {
@@ -45,6 +45,8 @@ import {
   reorderCategories,
   updateCategory,
 } from './_admin-categories.js';
+import { createStaff, deleteStaff, getStaff, listStaff, parseStaffInput, updateStaff } from './_admin-staff.js';
+import { deleteCustomer, getAdminCustomer, listAdminCustomers, updateAdminCustomer } from './_customers.js';
 import type { ProductStatus } from './_supabase.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -59,20 +61,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const caller = requireStaff(req, res);
   if (!caller) return;
 
-  // ...but every write needs a *current* admin. Checked against the database rather than the token,
-  // so demoting or blocking someone takes effect immediately instead of when their 8h token expires.
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    const { data: me, error } = await supabase
-      .from('staff_users')
-      .select('role, is_blocked')
-      .eq('id', caller.sub)
-      .maybeSingle();
-    if (error) throw error;
-    if (!me || me.is_blocked) return res.status(403).json({ error: 'Forbidden' });
+  // The account is checked against the database on every request, not just the token, so deleting,
+  // blocking or demoting someone takes effect immediately instead of when their 8h token expires.
+  const { data: me, error: meError } = await supabase
+    .from('staff_users')
+    .select('role, is_blocked')
+    .eq('id', caller.sub)
+    .maybeSingle();
+  if (meError) throw meError;
+  if (!me || me.is_blocked) return res.status(401).json({ error: 'Session expired' });
+
+  // ...every write needs an admin, and so does staff management (even reading it: it lists emails).
+  const write = req.method !== 'GET' && req.method !== 'HEAD';
+  if ((write || resource === 'staff') && me.role !== 'admin') {
     // `code` lets the front end show a message instead of treating this like an expired session
-    if (me.role !== 'admin') {
-      return res.status(403).json({ error: 'Your account is read-only.', code: 'read_only' });
-    }
+    return res.status(403).json({ error: 'Your account is read-only.', code: 'read_only' });
   }
 
   res.setHeader('Cache-Control', 'no-store');
@@ -85,6 +88,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(200).json(await getStats());
       case 'categories':
         return await handleCategories(req, res, id);
+      case 'customers':
+        return await handleCustomers(req, res, id);
+      case 'staff':
+        return await handleStaff(req, res, caller, id);
       case 'products':
         return await handleProducts(req, res, id, sub);
       case 'orders':
@@ -99,9 +106,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
   } catch (err) {
     if (err instanceof AdminError) return res.status(err.status).json({ error: err.message, field: err.field ?? null });
-    // A database function this build calls doesn't exist yet: a migration hasn't been run.
-    if ((err as { code?: string } | null)?.code === 'PGRST202') {
-      console.error('Missing database function — run the latest supabase/migrations:', (err as { message?: string }).message);
+    // A database function, table or column this build uses doesn't exist yet: a migration hasn't been run.
+    if (isMissingSchema(err)) {
+      console.error('Database schema is behind — run the latest supabase/migrations:', (err as { message?: string }).message);
       return res.status(503).json({ error: 'The database needs updating before this works. Ask an admin to run the latest migration.' });
     }
     throw err;
@@ -193,6 +200,56 @@ async function handleCategories(req: VercelRequest, res: VercelResponse, id?: st
   return res.status(405).json({ error: 'Method not allowed' });
 }
 
+// ── /api/admin/customers[/:id] ───────────────────────────────────────────────
+
+async function handleCustomers(req: VercelRequest, res: VercelResponse, id?: string) {
+  if (!id) {
+    if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+    const status = q(req, 'status');
+    return res.status(200).json(
+      await listAdminCustomers({
+        search: q(req, 'q'),
+        blocked: status === 'blocked' ? true : status === 'active' ? false : undefined,
+        page: page(req),
+      }),
+    );
+  }
+  if (!isUuid(id)) return res.status(404).json({ error: 'Customer not found' });
+  if (req.method === 'GET') {
+    const customer = await getAdminCustomer(id);
+    return customer ? res.status(200).json(customer) : res.status(404).json({ error: 'Customer not found' });
+  }
+  if (req.method === 'PUT') return res.status(200).json(await updateAdminCustomer(id, req.body));
+  if (req.method === 'DELETE') {
+    await deleteCustomer(id);
+    return res.status(204).end();
+  }
+  return res.status(405).json({ error: 'Method not allowed' });
+}
+
+// ── /api/admin/staff[/:id] ───────────────────────────────────────────────────
+
+async function handleStaff(req: VercelRequest, res: VercelResponse, caller: TokenPayload, id?: string) {
+  if (!id) {
+    if (req.method === 'GET') return res.status(200).json(await listStaff());
+    if (req.method === 'POST') return res.status(201).json(await createStaff(parseStaffInput(req.body, { creating: true })));
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+  if (!isUuid(id)) return res.status(404).json({ error: 'Account not found' });
+  if (req.method === 'GET') {
+    const member = await getStaff(id);
+    return member ? res.status(200).json(member) : res.status(404).json({ error: 'Account not found' });
+  }
+  if (req.method === 'PUT') {
+    return res.status(200).json(await updateStaff(id, parseStaffInput(req.body, { creating: false }), caller.sub));
+  }
+  if (req.method === 'DELETE') {
+    await deleteStaff(id, caller.sub);
+    return res.status(204).end();
+  }
+  return res.status(405).json({ error: 'Method not allowed' });
+}
+
 // ── /api/admin/orders[/:id] ──────────────────────────────────────────────────
 
 async function handleOrders(req: VercelRequest, res: VercelResponse, id?: string, sub?: string) {
@@ -206,6 +263,7 @@ async function handleOrders(req: VercelRequest, res: VercelResponse, id?: string
         search: q(req, 'q'),
         status: ORDER_STATUSES.includes(status as OrderStatus) ? (status as OrderStatus) : undefined,
         payment: PAYMENT_STATUSES.includes(payment as PaymentStatus) ? (payment as PaymentStatus) : undefined,
+        customerId: isUuid(q(req, 'customer')) ? q(req, 'customer') : undefined,
         page: page(req),
       }),
     );

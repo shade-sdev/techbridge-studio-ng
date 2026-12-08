@@ -52,7 +52,7 @@ let nextId = 0;
 export class TextField {
   readonly field = input.required<FieldTree<string>>();
   readonly label = input.required<string>();
-  readonly type = input<'text' | 'email' | 'tel'>('text');
+  readonly type = input<'text' | 'email' | 'tel' | 'password'>('text');
   readonly autocomplete = input<string | null>(null);
   readonly inputmode = input<string | null>(null);
   readonly required = input(true);

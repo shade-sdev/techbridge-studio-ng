@@ -1,6 +1,7 @@
 /** Backoffice shapes — mirror api/_admin-products.ts and api/_admin-orders.ts. Money is integer cents. */
 import { ProductImage, ProductOption, ProductSpec } from './catalog.models';
 import { PaymentMethod } from './checkout.models';
+import { StaffRole } from './auth.models';
 
 export interface Page<T> {
   items: T[];
@@ -103,6 +104,8 @@ export interface AdminOrder {
   customerEmail: string;
   customerPhone: string | null;
   company: string | null;
+  /** Store account that placed it; null for guest orders. */
+  customerId: string | null;
   shippingAddress: {
     line1: string;
     line2?: string;
@@ -245,4 +248,61 @@ export interface OrderableProduct {
   priceCents: number;
   stock: number;
   options: ProductOption[];
+}
+
+// ── staff accounts (/api/admin/staff) ──
+
+export interface StaffMember {
+  id: string;
+  email: string;
+  name: string;
+  role: StaffRole;
+  isBlocked: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StaffInput {
+  name: string;
+  email: string;
+  role: StaffRole;
+  isBlocked: boolean;
+  /** Required for a new account; blank when editing keeps the current password. */
+  password: string;
+}
+
+export const STAFF_ROLE_LABELS: Record<StaffRole, { label: string; detail: string }> = {
+  admin: { label: 'Admin', detail: 'Can change everything, including staff accounts.' },
+  viewer: { label: 'Viewer', detail: 'Read-only: can see orders, inventory and categories but not change them.' },
+};
+
+/** Mirrors api/_admin-staff.ts. */
+export const MIN_PASSWORD = 10;
+
+// ── Customer accounts (store shoppers) ──
+
+/** A store customer as staff see it: profile, account state and order totals. */
+export interface AdminCustomer {
+  id: string;
+  email: string;
+  name: string;
+  phone: string;
+  company: string;
+  isBlocked: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  orderCount: number;
+  /** Excludes cancelled and refunded orders. */
+  totalSpentCents: number;
+}
+
+/** PUT /api/admin/customers/:id. An empty password keeps the current one. */
+export interface AdminCustomerInput {
+  name: string;
+  email: string;
+  phone: string;
+  company: string;
+  isBlocked: boolean;
+  password: string;
 }

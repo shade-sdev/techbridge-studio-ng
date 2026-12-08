@@ -10,6 +10,8 @@ import { AdminOrder, OrderableProduct } from '../../../shared/models/admin.model
 import { PAYMENT_METHOD_LABELS, PaymentMethod } from '../../../shared/models/checkout.models';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { TextField } from '../../../shared/components/text-field/text-field';
+import { ProvinceField } from '../../../shared/components/province-field/province-field';
+import { POSTAL_CODE_RE } from '../../../shared/models/canada';
 import {
   EMAIL_RE,
   MAX_LINES,
@@ -33,7 +35,7 @@ import {
  */
 @Component({
   selector: 'app-order-editor',
-  imports: [RouterLink, FormRoot, FormField, MoneyPipe, TextField],
+  imports: [RouterLink, FormRoot, FormField, MoneyPipe, TextField, ProvinceField],
   templateUrl: './order-editor.html',
   host: {
     class: 'flex flex-col gap-gutter-lg',
@@ -81,10 +83,9 @@ export class OrderEditor implements HasUnsavedChanges {
       maxLength(o.line2, 200, { message: 'Keep it under 200 characters' });
       required(o.city, { message: 'Enter the city' });
       maxLength(o.city, 100, { message: 'Keep it under 100 characters' });
-      maxLength(o.region, 100, { message: 'Keep it under 100 characters' });
-      maxLength(o.postalCode, 20, { message: 'Keep it under 20 characters' });
-      required(o.country, { message: 'Enter the country' });
-      maxLength(o.country, 60, { message: 'Keep it under 60 characters' });
+      required(o.region, { message: 'Choose the province or territory' });
+      required(o.postalCode, { message: 'Enter the postal code' });
+      pattern(o.postalCode, POSTAL_CODE_RE, { message: 'Enter a Canadian postal code, like K1A 0B1' });
       maxLength(o.notes, 1000, { message: 'Keep notes under 1,000 characters' });
 
       applyEach(o.items, (item) => {

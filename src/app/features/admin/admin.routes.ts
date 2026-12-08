@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { guestGuard, staffGuard } from '../../core/guards/auth.guard';
+import { adminGuard, guestGuard, staffGuard } from '../../core/guards/auth.guard';
 import { unsavedChangesGuard } from '../../core/guards/unsaved-changes.guard';
 
 export const adminRoutes: Routes = [
@@ -75,6 +75,37 @@ export const adminRoutes: Routes = [
         title: 'Edit category',
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./category-editor/category-editor').then((m) => m.CategoryEditor),
+      },
+      {
+        path: 'customers',
+        title: 'Customers',
+        loadComponent: () => import('./customers/customers').then((m) => m.Customers),
+      },
+      {
+        path: 'customers/:id',
+        title: 'Customer',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./customer-editor/customer-editor').then((m) => m.CustomerEditor),
+      },
+      {
+        path: 'users',
+        title: 'Users',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./users/users').then((m) => m.Users),
+      },
+      {
+        path: 'users/new',
+        title: 'Add user',
+        canActivate: [adminGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./user-editor/user-editor').then((m) => m.UserEditor),
+      },
+      {
+        path: 'users/:id',
+        title: 'Edit user',
+        canActivate: [adminGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./user-editor/user-editor').then((m) => m.UserEditor),
       },
       { path: '**', redirectTo: '' },
     ],

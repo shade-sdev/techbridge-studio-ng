@@ -18,7 +18,7 @@ export function productSeo(p: ProductDetail, origin: string): PageSeo {
   const images = p.images.map((img) => img.url);
 
   const breadcrumbs = [
-    { name: 'Catalog', item: `${origin}/catalog` },
+    { name: 'Catalogue', item: `${origin}/catalog` },
     ...(p.category ? [{ name: p.category.name, item: `${origin}/catalog?category=${encodeURIComponent(p.category.slug)}` }] : []),
     { name: p.name, item: url },
   ];

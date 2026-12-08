@@ -1,0 +1,199 @@
+<p class="max-w-2xl text-body-md text-on-surface-variant">
+  Shoppers who created an account in the store. Guest orders aren't listed here. Blocking an account
+  signs the customer out and stops them signing in; their orders are not affected.
+</p>
+
+<!-- Account state tabs -->
+<nav
+  aria-label="Filter customers by account state"
+  class="-mx-page-margin-mobile overflow-x-auto px-page-margin-mobile sm:mx-0 sm:px-0"
+>
+  <ul class="flex gap-gutter-xs">
+    @for (tab of tabs; track tab.label) {
+      <li>
+        <a
+          routerLink="."
+          [queryParams]="{ status: tab.value, page: null }"
+          queryParamsHandling="merge"
+          [attr.aria-current]="(status() ?? null) === tab.value ? 'page' : null"
+          class="focus-ring inline-flex rounded-full border px-gutter-md py-1.5 text-label-lg whitespace-nowrap transition duration-state-change"
+          [class]="
+            (status() ?? null) === tab.value
+              ? 'border-primary bg-primary text-on-primary'
+              : 'border-outline-variant bg-surface-container-lowest/70 text-on-surface-variant hover:text-heading'
+          "
+          >{{ tab.label }}</a
+        >
+      </li>
+    }
+  </ul>
+</nav>
+
+<!-- Search -->
+<div class="flex flex-col gap-gutter-sm sm:flex-row sm:flex-wrap sm:items-end">
+  <form [formRoot]="searchForm" role="search" class="sm:w-80">
+    <label for="customers-search" class="mb-gutter-sm block text-label-md text-on-surface-variant"
+      >Search</label
+    >
+    <div class="relative flex items-center">
+      <span
+        class="material-symbols-outlined pointer-events-none absolute left-3 text-title-lg text-on-surface-variant"
+        aria-hidden="true"
+        >search</span
+      >
+      <input
+        id="customers-search"
+        type="search"
+        enterkeyhint="search"
+        placeholder="Name, email, company or phone"
+        [formField]="searchForm.q"
+        class="w-full rounded-full border border-outline-variant bg-surface-container-lowest/80 py-2 pr-gutter-md pl-10 text-body-md text-on-surface placeholder:text-on-surface-variant transition duration-state-change focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+      />
+    </div>
+    @if (searchForm.q().invalid()) {
+      <p class="mt-gutter-xs text-body-sm text-error">{{ searchForm.q().errors()[0]?.message }}</p>
+    }
+  </form>
+  @if (hasFilters()) {
+    <button
+      type="button"
+      (click)="clearFilters()"
+      class="focus-ring rounded-full px-gutter-md py-2 text-label-lg text-primary hover:underline"
+    >
+      Clear filters
+    </button>
+  }
+</div>
+
+@if (list.isLoading() && !list.hasValue()) {
+  <div
+    class="glass-panel flex flex-col gap-gutter-sm rounded-lg p-gutter-lg"
+    aria-busy="true"
+    aria-label="Loading customers"
+  >
+    @for (s of [1, 2, 3, 4]; track s) {
+      <div class="h-16 animate-pulse rounded-md bg-surface-container-high/60"></div>
+    }
+  </div>
+} @else if (list.error()) {
+  <div
+    role="alert"
+    class="glass-panel flex flex-wrap items-center justify-between gap-gutter-md rounded-lg p-gutter-lg"
+  >
+    <p class="text-title-md text-on-surface">Couldn't load customers</p>
+    <button
+      type="button"
+      (click)="list.reload()"
+      class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low"
+    >
+      Retry
+    </button>
+  </div>
+} @else if (customers().length === 0) {
+  <section class="glass-panel flex flex-col items-start gap-gutter-md rounded-lg p-gutter-xl">
+    <span class="material-symbols-outlined text-headline-lg text-primary" aria-hidden="true"
+      >groups</span
+    >
+    <h2 class="font-headline text-headline-sm text-heading">
+      {{ hasFilters() ? 'No customers match these filters' : 'No customer accounts yet' }}
+    </h2>
+    @if (hasFilters()) {
+      <button
+        type="button"
+        (click)="clearFilters()"
+        class="focus-ring rounded-sm text-label-lg text-primary underline"
+      >
+        Clear filters
+      </button>
+    } @else {
+      <p class="text-body-md text-on-surface-variant">
+        Accounts appear here when shoppers register in the store.
+      </p>
+    }
+  </section>
+} @else {
+  <ul
+    class="glass-panel flex flex-col divide-y divide-outline-variant/40 overflow-hidden rounded-lg"
+    aria-label="Customers"
+    [attr.aria-busy]="list.isLoading()"
+  >
+    @for (c of customers(); track c.id) {
+      <li
+        class="flex flex-wrap items-center gap-gutter-md p-gutter-md sm:flex-nowrap sm:px-gutter-lg"
+      >
+        <span
+          class="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary-container font-headline text-label-lg text-on-secondary-container"
+          aria-hidden="true"
+          >{{ c.name.charAt(0).toUpperCase() }}</span
+        >
+
+        <div class="flex min-w-0 flex-1 flex-col gap-gutter-xs">
+          <a
+            [routerLink]="['/admin/customers', c.id]"
+            class="focus-ring self-start rounded-sm text-title-md text-heading hover:text-primary hover:underline"
+          >
+            {{ c.name }}
+          </a>
+          <span class="truncate text-body-sm text-on-surface-variant">
+            {{ c.email }}
+            @if (c.company) {
+              · {{ c.company }}
+            }
+          </span>
+          <span class="text-body-sm text-on-surface-variant">
+            Joined {{ c.createdAt | date: 'MMM d, y' }} ·
+            {{
+              c.lastLoginAt
+                ? 'last signed in ' + (c.lastLoginAt | date: 'MMM d, y')
+                : 'never signed in'
+            }}
+          </span>
+        </div>
+
+        <!-- Phones: stats, state and link share one row under the name (pl-14 lines up with the text). -->
+        <div
+          class="flex w-full items-center justify-between gap-gutter-md pl-14 sm:w-auto sm:shrink-0 sm:justify-end sm:gap-gutter-lg sm:pl-0"
+        >
+          <dl class="flex shrink-0 gap-gutter-lg sm:text-right">
+            <div class="flex flex-col gap-gutter-xs">
+              <dt class="text-label-md text-on-surface-variant">Orders</dt>
+              <dd class="text-title-md text-heading tabular-nums">{{ c.orderCount }}</dd>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <dt class="text-label-md text-on-surface-variant">Spent</dt>
+              <dd class="text-title-md text-heading tabular-nums">
+                {{ c.totalSpentCents | money }}
+              </dd>
+            </div>
+          </dl>
+
+          <div class="flex shrink-0 items-center gap-gutter-sm">
+            @if (c.isBlocked) {
+              <app-status-pill tone="error">Blocked</app-status-pill>
+            } @else {
+              <app-status-pill tone="success">Active</app-status-pill>
+            }
+            <a
+              [routerLink]="['/admin/customers', c.id]"
+              class="focus-ring inline-flex size-11 items-center justify-center rounded-full text-on-surface-variant transition duration-state-change hover:bg-surface-container-low hover:text-heading"
+            >
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+                >chevron_right</span
+              >
+              <span class="sr-only">Open {{ c.name }}</span>
+            </a>
+          </div>
+        </div>
+      </li>
+    }
+  </ul>
+  @if (list.hasValue()) {
+    <app-pager
+      label="Customer pages"
+      [page]="list.value().page"
+      [pageSize]="list.value().pageSize"
+      [total]="list.value().total"
+      (pageChange)="goToPage($event)"
+    />
+  }
+}

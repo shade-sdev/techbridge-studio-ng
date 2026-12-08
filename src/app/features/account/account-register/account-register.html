@@ -1,0 +1,55 @@
+<section aria-labelledby="register-title" class="flex w-full max-w-xl flex-col gap-gutter-lg">
+  <div class="flex flex-col gap-gutter-sm text-center">
+    <h1 id="register-title" class="font-headline text-headline-lg text-heading">Create an account</h1>
+    <p class="text-body-md text-on-surface-variant">See every order and its status in one place, and check out faster.</p>
+  </div>
+
+  <form
+    #formEl
+    [formRoot]="registerForm"
+    (submit)="focusFirstInvalid(formEl)"
+    novalidate
+    class="glass-panel flex flex-col gap-gutter-lg rounded-xl p-gutter-lg sm:p-gutter-xl"
+  >
+    <div class="grid gap-gutter-lg sm:grid-cols-2">
+      <app-text-field [field]="registerForm.name" label="Full name" autocomplete="name" />
+      <app-text-field [field]="registerForm.email" label="Email" type="email" autocomplete="email" hint="You'll sign in with this." />
+      <app-text-field [field]="registerForm.phone" label="Phone" type="tel" autocomplete="tel" [required]="false" />
+      <app-text-field [field]="registerForm.company" label="Company" autocomplete="organization" [required]="false" />
+      <app-text-field
+        [field]="registerForm.password"
+        label="Password"
+        type="password"
+        autocomplete="new-password"
+        [hint]="'At least ' + minPassword + ' characters.'"
+      />
+      <app-text-field [field]="registerForm.confirmPassword" label="Confirm password" type="password" autocomplete="new-password" />
+    </div>
+
+    @if (serverError()) {
+      <div role="alert" class="flex items-start gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
+        {{ serverError() }}
+      </div>
+    }
+
+    <button
+      type="submit"
+      [disabled]="registerForm().submitting()"
+      class="focus-ring inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-3 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">person_add</span>
+      {{ registerForm().submitting() ? 'Creating your account…' : 'Create account' }}
+    </button>
+  </form>
+
+  <p class="text-center text-body-md text-on-surface-variant">
+    Already have an account?
+    <a
+      routerLink="/account/login"
+      [queryParams]="{ returnUrl: returnUrl() ?? null }"
+      class="focus-ring rounded-sm text-label-lg text-primary underline"
+      >Sign in</a
+    >
+  </p>
+</section>

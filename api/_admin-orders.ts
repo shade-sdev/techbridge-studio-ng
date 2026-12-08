@@ -2,6 +2,7 @@
 // Shapes mirror src/app/shared/models/admin.models.ts.
 import { supabase } from './_supabase.js';
 import { AdminError, PAGE_SIZE } from './_admin-products.js';
+import { SHIP_COUNTRY, parsePostalCode, parseProvince } from './_canada.js';
 import {
   CheckoutError,
   PAYMENT_METHODS,
@@ -43,7 +44,7 @@ function summary(o: Row) {
 const SUMMARY_COLS = `id, order_number, status, payment_status, payment_method, customer_name, company,
   total_cents, created_at, items:order_items(name, quantity)`;
 
-export async function listOrders(q: { search?: string; status?: OrderStatus; payment?: PaymentStatus; page: number }) {
+export async function listOrders(q: { search?: string; status?: OrderStatus; payment?: PaymentStatus; customerId?: string; page: number }) {
   let req = supabase.from('orders').select(SUMMARY_COLS, { count: 'exact' });
   const search = q.search ? cleanSearch(q.search) : '';
   if (search) {
@@ -52,6 +53,7 @@ export async function listOrders(q: { search?: string; status?: OrderStatus; pay
   }
   if (q.status) req = req.eq('status', q.status);
   if (q.payment) req = req.eq('payment_status', q.payment);
+  if (q.customerId) req = req.eq('customer_id', q.customerId);
 
   const from = (q.page - 1) * PAGE_SIZE;
   const { data, error, count } = await req.order('created_at', { ascending: false }).range(from, from + PAGE_SIZE - 1);
@@ -65,7 +67,7 @@ export async function getOrder(id: string) {
     .select(
       `id, order_number, status, payment_status, payment_method, customer_name, customer_email, customer_phone,
        company, shipping_address, subtotal_cents, shipping_cents, tax_cents, total_cents, currency, notes,
-       created_at, paid_at, shipped_at, delivered_at, cancelled_at,
+       created_at, paid_at, shipped_at, delivered_at, cancelled_at, customer_id,
        items:order_items(product_id, sku, name, options, unit_price_cents, quantity, line_total_cents)`,
     )
     .eq('id', id)
@@ -94,6 +96,8 @@ export async function getOrder(id: string) {
     shippedAt: o.shipped_at ?? null,
     deliveredAt: o.delivered_at ?? null,
     cancelledAt: o.cancelled_at ?? null,
+    /** Set when the order was placed while signed in to a customer account. */
+    customerId: (o.customer_id as string | null) ?? null,
     items: ((o.items ?? []) as Row[]).map((i) => ({
       productId: (i['product_id'] as string | null) ?? null,
       sku: i['sku'] as string,
@@ -209,6 +213,11 @@ export async function updateOrderDetails(id: string, body: unknown): Promise<voi
     throw new AdminError(400, 'Choose a payment method.', 'paymentMethod');
   }
 
+  const province = parseProvince(a['region']);
+  if (!province) throw new AdminError(400, 'Choose a province or territory.', 'region');
+  const postalCode = parsePostalCode(a['postalCode']);
+  if (!postalCode) throw new AdminError(400, 'Enter a Canadian postal code, like K1A 0B1.', 'postalCode');
+
   const row = {
     customer_name: text(b, 'customerName', 'Full name', { required: true, max: 120 }),
     customer_email: email,
@@ -220,9 +229,9 @@ export async function updateOrderDetails(id: string, body: unknown): Promise<voi
       line1: text(a, 'line1', 'Street address', { required: true }),
       line2: text(a, 'line2', 'Address line 2'),
       city: text(a, 'city', 'City', { required: true, max: 100 }),
-      region: text(a, 'region', 'Region', { max: 100 }),
-      postalCode: text(a, 'postalCode', 'Postal code', { max: 20 }),
-      country: text(a, 'country', 'Country', { required: true, max: 60 }),
+      region: province,
+      postalCode,
+      country: SHIP_COUNTRY,
     },
   };
 

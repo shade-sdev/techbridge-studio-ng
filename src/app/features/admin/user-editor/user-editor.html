@@ -1,0 +1,176 @@
+<!-- Page header -->
+<div class="flex flex-wrap items-end justify-between gap-gutter-md">
+  <div class="flex flex-col gap-gutter-sm">
+    <a routerLink="/admin/users" class="focus-ring inline-flex items-center gap-gutter-xs self-start rounded-sm text-label-lg text-on-surface-variant hover:text-heading">
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+      Users
+    </a>
+    <h2 class="font-headline text-headline-sm text-heading sm:text-headline-md">
+      {{ isNew() ? 'Add user' : member.hasValue() ? member.value().name : 'Edit user' }}
+    </h2>
+  </div>
+
+  @if (isNew() || member.hasValue()) {
+    <div class="flex items-center gap-gutter-sm">
+      <a
+        routerLink="/admin/users"
+        class="focus-ring rounded-full border border-outline-variant px-gutter-lg py-2.5 text-label-lg text-heading transition duration-state-change hover:bg-surface-container-low"
+        >Cancel</a
+      >
+      <button
+        type="submit"
+        form="user-form"
+        [disabled]="userForm().submitting() || deleting()"
+        class="focus-ring inline-flex items-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-2.5 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">{{ isNew() ? 'person_add' : 'save' }}</span>
+        @if (userForm().submitting()) {
+          Saving…
+        } @else {
+          {{ isNew() ? 'Add user' : 'Save changes' }}
+        }
+      </button>
+    </div>
+  }
+</div>
+
+@if (serverError()) {
+  <div role="alert" class="flex items-start gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
+    {{ serverError() }}
+  </div>
+}
+
+@if (id() && member.isLoading() && !member.hasValue()) {
+  <div class="grid gap-gutter-lg lg:grid-cols-12" aria-busy="true" aria-label="Loading user">
+    <div class="glass-panel h-80 animate-pulse rounded-lg lg:col-span-8"></div>
+    <div class="glass-panel h-40 animate-pulse rounded-lg lg:col-span-4"></div>
+  </div>
+} @else if (id() && member.error()) {
+  <section class="glass-panel flex flex-col items-start gap-gutter-md rounded-lg p-gutter-xl">
+    <span class="material-symbols-outlined text-headline-lg text-error" aria-hidden="true">person_off</span>
+    <h3 class="font-headline text-headline-sm text-heading">We couldn't load this user</h3>
+    <p class="text-body-md text-on-surface-variant">The account may have been deleted, or the connection dropped.</p>
+    <div class="flex gap-gutter-sm">
+      <button
+        type="button"
+        (click)="member.reload()"
+        class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low"
+      >
+        Retry
+      </button>
+      <a routerLink="/admin/users" class="focus-ring rounded-full px-gutter-md py-gutter-sm text-label-lg text-primary hover:underline">Back to users</a>
+    </div>
+  </section>
+} @else {
+  <form
+    id="user-form"
+    #formEl
+    [formRoot]="userForm"
+    (submit)="focusFirstInvalid(formEl)"
+    novalidate
+    class="grid items-start gap-gutter-lg lg:grid-cols-12"
+  >
+    <div class="flex min-w-0 flex-col gap-gutter-lg lg:col-span-8">
+      <fieldset class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Details</legend>
+        <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Details</h3>
+        <div class="grid gap-gutter-lg sm:grid-cols-2">
+          <app-text-field [field]="userForm.name" label="Name" autocomplete="off" />
+          <app-text-field [field]="userForm.email" label="Email" type="email" autocomplete="off" hint="They sign in with this." />
+        </div>
+      </fieldset>
+
+      <fieldset class="glass-panel flex flex-col gap-gutter-md rounded-lg p-gutter-lg" [attr.aria-describedby]="isSelf() ? 'role-note' : null">
+        <legend class="sr-only">Role</legend>
+        <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Role</h3>
+        <div class="grid gap-gutter-sm sm:grid-cols-2">
+          @for (r of roles; track r[0]) {
+            <label
+              class="flex cursor-pointer items-start gap-gutter-sm rounded-md border border-outline-variant bg-surface-container-lowest/60 p-gutter-md transition duration-state-change hover:border-primary/60 has-checked:border-primary has-checked:bg-secondary-container/70 has-checked:text-on-secondary-container has-disabled:cursor-not-allowed has-disabled:opacity-70"
+            >
+              <input type="radio" [value]="r[0]" [formField]="userForm.role" class="mt-1 size-4 shrink-0 accent-primary" />
+              <span class="flex flex-col gap-gutter-xs">
+                <span class="text-label-lg text-heading">{{ r[1].label }}</span>
+                <span class="text-body-sm text-on-surface-variant">{{ r[1].detail }}</span>
+              </span>
+            </label>
+          }
+        </div>
+        @if (isSelf()) {
+          <p id="role-note" class="text-body-sm text-on-surface-variant">You can't change your own role. Ask another admin.</p>
+        }
+      </fieldset>
+
+      <fieldset class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">{{ isNew() ? 'Password' : 'Change password' }}</legend>
+        <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">{{ isNew() ? 'Password' : 'Change password' }}</h3>
+        <div class="grid gap-gutter-lg sm:grid-cols-2">
+          <app-text-field
+            [field]="userForm.password"
+            [label]="isNew() ? 'Password' : 'New password'"
+            type="password"
+            autocomplete="new-password"
+            [required]="isNew()"
+            [hint]="passwordHint()"
+          />
+          <app-text-field
+            [field]="userForm.confirmPassword"
+            label="Confirm password"
+            type="password"
+            autocomplete="new-password"
+            [required]="isNew()"
+          />
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="flex min-w-0 flex-col gap-gutter-lg lg:sticky lg:top-24 lg:col-span-4">
+      <fieldset class="glass-panel flex flex-col gap-gutter-md rounded-lg p-gutter-lg">
+        <legend class="sr-only">Access</legend>
+        <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Access</h3>
+        <label class="flex cursor-pointer items-start gap-gutter-sm has-disabled:cursor-not-allowed has-disabled:opacity-70">
+          <input type="checkbox" [formField]="userForm.isBlocked" aria-describedby="blocked-hint" class="mt-1 size-4 shrink-0 accent-error" />
+          <span class="text-label-lg text-heading">Block this account</span>
+        </label>
+        <p id="blocked-hint" class="text-body-sm text-on-surface-variant">
+          @if (isSelf()) {
+            You can't block yourself.
+          } @else {
+            Blocked users can't sign in, and anyone already signed in is signed out on their next action. Unblock any time.
+          }
+        </p>
+        @if (member.hasValue()) {
+          <p class="text-body-sm text-on-surface-variant">
+            Added {{ member.value().createdAt | date: 'MMM d, y' }} · last changed {{ member.value().updatedAt | date: 'MMM d, y' }}
+          </p>
+        }
+      </fieldset>
+
+      @if (member.hasValue() && !isSelf()) {
+        <section aria-labelledby="user-delete-title" class="flex flex-col items-start gap-gutter-sm rounded-lg border border-error/40 p-gutter-lg">
+          <h3 id="user-delete-title" class="text-title-md text-heading">Delete account</h3>
+          <p class="text-body-sm text-on-surface-variant">Removes their access for good. Orders and products are not affected.</p>
+          <button
+            type="button"
+            (click)="confirmOpen.set(true)"
+            [disabled]="deleting()"
+            class="focus-ring inline-flex items-center gap-gutter-sm rounded-full border border-error px-gutter-md py-2 text-label-lg text-error transition duration-state-change hover:bg-error-container/60 disabled:opacity-60"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+            {{ deleting() ? 'Deleting…' : 'Delete account' }}
+          </button>
+        </section>
+      }
+    </div>
+  </form>
+
+  <app-confirm-dialog
+    [(open)]="confirmOpen"
+    [title]="'Delete ' + (member.hasValue() ? member.value().name : 'account') + '?'"
+    message="They lose access to the backoffice immediately. Orders and products are not affected. This can't be undone — to remove access temporarily, block the account instead."
+    confirmLabel="Delete account"
+    [danger]="true"
+    (confirmed)="remove()"
+  />
+}

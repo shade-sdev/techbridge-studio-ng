@@ -5,6 +5,8 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { supabase, getCategories } from './_supabase.js';
 import { PRODUCT_SORTS, getProductBySlug, listProducts, type ProductSort } from './_catalog.js';
 import { robotsTxt, siteOrigin, sitemapXml } from './_seo.js';
+import { bearer, verifyCustomerToken } from './_auth.js';
+import { getCustomerAuth, linkOrder } from './_customers.js';
 import { CheckoutError, getOrderForCustomer, isUuid, parseItems, parsePlaceOrder, runCheckout } from './_checkout.js';
 
 const CACHE_PUBLIC = 'public, s-maxage=30, stale-while-revalidate=300';
@@ -86,6 +88,20 @@ async function handleCheckout(req: VercelRequest, res: VercelResponse, place: bo
     const body = (req.body ?? {}) as Record<string, unknown>;
     const payload = place ? parsePlaceOrder(body) : { items: parseItems(body['items']) };
     const result = await runCheckout(payload, place);
+    // Signed-in shoppers: the order also shows up in their account. Guests (or an expired token) still check out.
+    // Best effort: the order is already placed, so a failed link must not turn into an error for the shopper.
+    if (place && result.orderId) {
+      const token = bearer(req);
+      const customer = token ? verifyCustomerToken(token) : null;
+      if (customer) {
+        try {
+          const account = await getCustomerAuth(customer.sub);
+          if (account && !account.isBlocked) await linkOrder(result.orderId, customer.sub);
+        } catch (err) {
+          console.error(`Couldn't link order ${result.orderId} to customer ${customer.sub}:`, err);
+        }
+      }
+    }
     return res.status(place ? 201 : 200).json(result);
   } catch (err) {
     if (err instanceof CheckoutError) {

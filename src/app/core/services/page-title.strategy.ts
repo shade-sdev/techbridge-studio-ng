@@ -13,7 +13,7 @@ export interface SeoRouteData {
 }
 
 /** Never indexed: the cart flow, order receipts and the backoffice. */
-const PRIVATE_PATHS = [/^\/admin(\/|$)/, /^\/checkout(\/|$)/, /^\/orders\//];
+const PRIVATE_PATHS = [/^\/admin(\/|$)/, /^\/checkout(\/|$)/, /^\/orders\//, /^\/account(\/|$)/];
 
 /** Query params that identify a distinct page; the rest (search, sort, page) are views of one. */
 const CANONICAL_PARAMS = ['category'];

@@ -4,7 +4,7 @@ import { Meta, Title } from '@angular/platform-browser';
 
 export const BRAND = 'TechBridge Studio';
 export const DEFAULT_DESCRIPTION =
-  'Electronic parts and equipment. Compare specs, check live stock and order from TechBridge Studio.';
+  'Electronic parts and equipment, shipped across Canada. Compare specs, check live stock and order from TechBridge Studio.';
 
 export interface PageSeo {
   /** Full document title, already branded. */

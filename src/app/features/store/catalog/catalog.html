@@ -5,11 +5,11 @@
       <li><a routerLink="/" class="focus-ring rounded-sm hover:text-primary">Home</a></li>
       <li aria-hidden="true" class="flex"><span class="material-symbols-outlined text-[16px] leading-none">chevron_right</span></li>
       @if (activeCategory(); as cat) {
-        <li><a routerLink="/catalog" class="focus-ring rounded-sm hover:text-primary">Catalog</a></li>
+        <li><a routerLink="/catalog" class="focus-ring rounded-sm hover:text-primary">Catalogue</a></li>
         <li aria-hidden="true" class="flex"><span class="material-symbols-outlined text-[16px] leading-none">chevron_right</span></li>
         <li><span aria-current="page" class="text-heading">{{ cat.name }}</span></li>
       } @else {
-        <li><span aria-current="page" class="text-heading">Catalog</span></li>
+        <li><span aria-current="page" class="text-heading">Catalogue</span></li>
       }
     </ol>
   </nav>
@@ -24,7 +24,7 @@
 
     <div class="flex flex-col gap-gutter-sm sm:flex-row sm:items-end">
       <!-- Search -->
-      <form [formRoot]="searchForm" role="search" aria-label="Search the catalog" class="flex-1 sm:w-72">
+      <form [formRoot]="searchForm" role="search" aria-label="Search the catalogue" class="flex-1 sm:w-72">
         <label for="catalog-search" class="sr-only">Search products</label>
         <div class="relative flex items-center">
           <span class="material-symbols-outlined pointer-events-none absolute left-3 text-title-lg text-on-surface-variant" aria-hidden="true">search</span>

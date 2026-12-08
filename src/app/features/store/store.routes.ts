@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { customerGuard, customerGuestGuard } from '../../core/guards/customer.guard';
+import { unsavedChangesGuard } from '../../core/guards/unsaved-changes.guard';
 
 export const storeRoutes: Routes = [
   {
@@ -18,7 +20,7 @@ export const storeRoutes: Routes = [
       },
       {
         path: 'catalog',
-        title: 'Catalog',
+        title: 'Catalogue',
         data: { description: 'Browse electronic components, test & measurement equipment, power supplies and tools. Filter by category and check live stock.' },
         loadComponent: () => import('./catalog/catalog').then((m) => m.Catalog),
       },
@@ -32,6 +34,42 @@ export const storeRoutes: Routes = [
         path: 'orders/:id',
         title: 'Order confirmed',
         loadComponent: () => import('./order-confirmation/order-confirmation').then((m) => m.OrderConfirmation),
+      },
+      {
+        path: 'account/login',
+        title: 'Sign in',
+        canActivate: [customerGuestGuard],
+        loadComponent: () => import('../account/account-login/account-login').then((m) => m.AccountLogin),
+      },
+      {
+        path: 'account/register',
+        title: 'Create an account',
+        canActivate: [customerGuestGuard],
+        loadComponent: () => import('../account/account-register/account-register').then((m) => m.AccountRegister),
+      },
+      {
+        path: 'account',
+        canActivate: [customerGuard],
+        loadComponent: () => import('../account/account-shell/account-shell').then((m) => m.AccountShell),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            title: 'Your orders',
+            loadComponent: () => import('../account/account-orders/account-orders').then((m) => m.AccountOrders),
+          },
+          {
+            path: 'orders/:id',
+            title: 'Order details',
+            loadComponent: () => import('../account/account-order/account-order').then((m) => m.AccountOrder),
+          },
+          {
+            path: 'profile',
+            title: 'Profile & security',
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: () => import('../account/account-profile/account-profile').then((m) => m.AccountProfile),
+          },
+        ],
       },
       {
         path: '**',

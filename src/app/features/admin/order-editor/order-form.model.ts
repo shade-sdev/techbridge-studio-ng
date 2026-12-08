@@ -6,6 +6,7 @@ import {
   OrderableProduct,
 } from '../../../shared/models/admin.models';
 import { PaymentMethod } from '../../../shared/models/checkout.models';
+import { SHIP_COUNTRY, formatPostalCode } from '../../../shared/models/canada';
 
 export interface OrderFormLine {
   productId: string;
@@ -52,7 +53,7 @@ export function emptyOrderForm(): OrderFormModel {
     city: '',
     region: '',
     postalCode: '',
-    country: '',
+    country: SHIP_COUNTRY,
     paymentMethod: 'bank_transfer',
     notes: '',
     items: [emptyLine()],
@@ -137,8 +138,8 @@ export function toDetailsInput(m: OrderFormModel): OrderDetailsInput {
       line2: m.line2.trim(),
       city: m.city.trim(),
       region: m.region.trim(),
-      postalCode: m.postalCode.trim(),
-      country: m.country.trim(),
+      postalCode: formatPostalCode(m.postalCode),
+      country: SHIP_COUNTRY,
     },
   };
 }

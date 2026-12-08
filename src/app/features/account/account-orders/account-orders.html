@@ -1,0 +1,53 @@
+<h2 class="font-headline text-headline-sm text-heading">Your orders</h2>
+
+@if (list.isLoading() && !list.hasValue()) {
+  <div class="flex flex-col gap-gutter-sm" aria-busy="true" aria-label="Loading your orders">
+    @for (s of [1, 2, 3]; track s) {
+      <div class="glass-panel h-24 animate-pulse rounded-lg"></div>
+    }
+  </div>
+} @else if (list.error()) {
+  <div role="alert" class="glass-panel flex flex-wrap items-center justify-between gap-gutter-md rounded-lg p-gutter-lg">
+    <p class="text-title-md text-on-surface">Couldn't load your orders</p>
+    <button
+      type="button"
+      (click)="list.reload()"
+      class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low"
+    >
+      Retry
+    </button>
+  </div>
+} @else if (orders().length === 0) {
+  <section class="glass-panel flex flex-col items-start gap-gutter-md rounded-lg p-gutter-xl">
+    <span class="material-symbols-outlined text-headline-lg text-primary" aria-hidden="true">shopping_bag</span>
+    <h3 class="font-headline text-title-lg text-heading">No orders yet</h3>
+    <p class="text-body-md text-on-surface-variant">Orders you place while signed in will appear here, with their status.</p>
+    <a routerLink="/catalog" class="focus-ring rounded-full bg-primary px-gutter-lg py-2.5 text-label-lg text-on-primary hover:bg-primary/90">
+      Browse the catalogue
+    </a>
+  </section>
+} @else {
+  <ul class="flex flex-col gap-gutter-sm" aria-label="Your orders">
+    @for (o of orders(); track o.id) {
+      <li class="glass-panel flex flex-wrap items-center gap-gutter-md rounded-lg p-gutter-md sm:flex-nowrap sm:px-gutter-lg">
+        <div class="flex min-w-0 flex-1 flex-col gap-gutter-xs">
+          <a
+            [routerLink]="['/account/orders', o.id]"
+            class="focus-ring self-start rounded-sm font-mono text-mono-md text-heading hover:text-primary hover:underline"
+          >
+            {{ o.orderNumber }}<span class="sr-only">, placed {{ o.createdAt | date: 'MMM d, y' }}</span>
+          </a>
+          <span class="truncate text-body-md text-on-surface">{{ itemsText(o) }}</span>
+          <span class="text-body-sm text-on-surface-variant" aria-hidden="true">Placed {{ o.createdAt | date: 'MMM d, y' }}</span>
+        </div>
+        <div class="flex shrink-0 flex-wrap items-center gap-gutter-xs">
+          <app-status-pill [tone]="statusTones[o.status]">{{ statusText[o.status].label }}</app-status-pill>
+          @if (o.status !== 'cancelled') {
+            <app-status-pill [tone]="paymentTones[o.paymentStatus]">{{ paymentLabels[o.paymentStatus] }}</app-status-pill>
+          }
+        </div>
+        <span class="shrink-0 text-title-md text-heading tabular-nums">{{ o.totalCents | money }}</span>
+      </li>
+    }
+  </ul>
+}

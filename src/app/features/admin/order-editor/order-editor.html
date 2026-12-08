@@ -234,10 +234,10 @@
         <app-text-field [field]="orderForm.line2" label="Apartment, suite, unit" [required]="false" autocomplete="off" />
         <div class="grid gap-gutter-lg sm:grid-cols-2">
           <app-text-field [field]="orderForm.city" label="City" autocomplete="off" />
-          <app-text-field [field]="orderForm.region" label="Region / district" [required]="false" autocomplete="off" />
-          <app-text-field [field]="orderForm.postalCode" label="Postal code" [required]="false" autocomplete="off" />
-          <app-text-field [field]="orderForm.country" label="Country" autocomplete="off" />
+          <app-province-field [field]="orderForm.region" autocomplete="off" />
+          <app-text-field [field]="orderForm.postalCode" label="Postal code" autocomplete="off" />
         </div>
+        <p class="text-body-sm text-on-surface-variant">Orders ship within Canada.</p>
       </fieldset>
     </div>
 

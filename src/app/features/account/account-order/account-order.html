@@ -1,0 +1,150 @@
+<a routerLink="/account" class="focus-ring inline-flex items-center gap-gutter-xs self-start rounded-sm text-label-lg text-on-surface-variant hover:text-heading">
+  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+  All orders
+</a>
+
+@if (order.isLoading() && !order.hasValue()) {
+  <div class="flex flex-col gap-gutter-md" aria-busy="true" aria-label="Loading order">
+    <div class="glass-panel h-40 animate-pulse rounded-lg"></div>
+    <div class="glass-panel h-64 animate-pulse rounded-lg"></div>
+  </div>
+} @else if (order.error()) {
+  <section class="glass-panel flex flex-col items-start gap-gutter-md rounded-lg p-gutter-xl">
+    <span class="material-symbols-outlined text-headline-lg text-primary" aria-hidden="true">receipt_long</span>
+    <h2 class="font-headline text-headline-sm text-heading">We couldn't find that order</h2>
+    <p class="text-body-md text-on-surface-variant">It may belong to a different account, or the connection dropped.</p>
+    <button
+      type="button"
+      (click)="order.reload()"
+      class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low"
+    >
+      Retry
+    </button>
+  </section>
+} @else if (order.hasValue()) {
+  @let o = order.value();
+
+  <section aria-labelledby="order-title" class="glass-panel flex flex-col gap-gutter-lg rounded-xl p-gutter-lg sm:p-gutter-xl">
+    <div class="flex flex-wrap items-start justify-between gap-gutter-md">
+      <div class="flex flex-col gap-gutter-sm">
+        <h2 id="order-title" class="font-mono text-headline-sm text-heading">{{ o.orderNumber }}</h2>
+        <p class="text-body-md text-on-surface-variant">Placed {{ o.createdAt | date: 'MMM d, y' }} at {{ o.createdAt | date: 'h:mm a' }}</p>
+      </div>
+      <app-status-pill [tone]="paymentTones[o.paymentStatus]">{{ paymentLabels[o.paymentStatus] }}</app-status-pill>
+    </div>
+
+    @if (o.status === 'cancelled') {
+      <p class="flex items-start gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">cancel</span>
+        This order was cancelled{{ o.cancelledAt ? ' on ' + (o.cancelledAt | date: 'MMM d, y') : '' }}.
+        @if (o.supportEmail) {
+          Questions? Email {{ o.supportEmail }}.
+        }
+      </p>
+    } @else {
+      <div class="flex flex-col gap-gutter-sm">
+        <p class="text-title-md text-heading">{{ statusText[o.status].label }}</p>
+        <p class="text-body-md text-on-surface-variant">{{ statusText[o.status].detail }}</p>
+      </div>
+      <ol class="grid gap-gutter-sm sm:grid-cols-4" aria-label="Order progress">
+        @for (s of steps(); track s.label) {
+          <li
+            class="flex items-center gap-gutter-sm rounded-md border px-gutter-sm py-gutter-sm sm:flex-col sm:items-start"
+            [class]="
+              s.state === 'upcoming'
+                ? 'border-outline-variant/60 text-on-surface-variant'
+                : s.state === 'current'
+                  ? 'border-primary bg-secondary-container/70 text-on-secondary-container'
+                  : 'border-outline-variant/60 bg-success-container/60 text-on-success-container'
+            "
+            [attr.aria-current]="s.state === 'current' ? 'step' : null"
+          >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">{{
+              s.state === 'done' ? 'check_circle' : s.state === 'current' ? 'radio_button_checked' : 'radio_button_unchecked'
+            }}</span>
+            <span class="flex flex-col">
+              <span class="text-label-lg">{{ s.label }}</span>
+              <span class="text-body-sm">
+                @if (s.at) {
+                  {{ s.at | date: 'MMM d' }}
+                } @else {
+                  <span class="sr-only">{{ s.state === 'upcoming' ? 'Not yet' : 'In progress' }}</span>
+                }
+              </span>
+            </span>
+          </li>
+        }
+      </ol>
+    }
+  </section>
+
+  <div class="grid items-start gap-gutter-lg lg:grid-cols-12">
+    <section aria-labelledby="items-title" class="glass-panel flex flex-col gap-gutter-md rounded-xl p-gutter-lg sm:p-gutter-xl lg:col-span-7">
+      <h3 id="items-title" class="font-headline text-title-lg text-heading">Items</h3>
+      <ul class="flex flex-col gap-gutter-md">
+        @for (item of o.items; track $index) {
+          <li class="flex items-start justify-between gap-gutter-md">
+            <span class="flex flex-col gap-gutter-xs">
+              <span class="text-label-lg text-heading">{{ item.name }}</span>
+              <span class="text-body-sm text-on-surface-variant">
+                <span class="font-mono">{{ item.sku }}</span> · Qty {{ item.quantity }}@if (item.options.length) { • {{ optionsText(item.options) }}}
+              </span>
+            </span>
+            <span class="text-label-lg text-heading tabular-nums">{{ item.lineTotalCents | money }}</span>
+          </li>
+        }
+      </ul>
+      <dl class="flex flex-col gap-gutter-sm border-t border-outline-variant/50 pt-gutter-md text-body-md">
+        <div class="flex justify-between text-on-surface-variant"><dt>Subtotal</dt><dd class="tabular-nums">{{ o.subtotalCents | money }}</dd></div>
+        <div class="flex justify-between text-on-surface-variant">
+          <dt>Shipping</dt><dd class="tabular-nums">{{ o.shippingCents ? (o.shippingCents | money) : 'Free' }}</dd>
+        </div>
+        @if (o.taxCents) {
+          <div class="flex justify-between text-on-surface-variant"><dt>Tax</dt><dd class="tabular-nums">{{ o.taxCents | money }}</dd></div>
+        }
+        <div class="flex items-baseline justify-between border-t border-outline-variant/50 pt-gutter-sm">
+          <dt class="text-title-md text-heading">Total</dt>
+          <dd class="font-headline text-headline-sm text-heading tabular-nums">{{ o.totalCents | money }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="flex flex-col gap-gutter-lg lg:col-span-5">
+      <section aria-labelledby="payment-title" class="glass-panel flex flex-col gap-gutter-sm rounded-xl p-gutter-lg">
+        <h3 id="payment-title" class="font-headline text-title-lg text-heading">Payment</h3>
+        <p class="flex items-center gap-gutter-sm text-body-md text-on-surface">
+          <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">{{ methodLabels[o.paymentMethod].icon }}</span>
+          {{ methodLabels[o.paymentMethod].label }} · {{ paymentLabels[o.paymentStatus] }}
+        </p>
+        @if (o.paymentMethod === 'bank_transfer' && o.paymentStatus === 'unpaid' && o.status !== 'cancelled') {
+          <p class="text-body-md text-on-surface-variant">
+            Transfer <strong class="text-heading tabular-nums">{{ o.totalCents | money }}</strong> using
+            <strong class="font-mono text-heading">{{ o.orderNumber }}</strong> as the reference.
+          </p>
+          @if (o.paymentInstructions) {
+            <pre class="rounded-md bg-surface-container-low p-gutter-md font-mono text-mono-md whitespace-pre-wrap text-on-surface">{{ o.paymentInstructions }}</pre>
+          }
+        }
+      </section>
+
+      <section aria-labelledby="ship-title" class="glass-panel flex flex-col gap-gutter-sm rounded-xl p-gutter-lg">
+        <h3 id="ship-title" class="font-headline text-title-lg text-heading">Shipping to</h3>
+        <address class="text-body-md text-on-surface-variant not-italic">
+          {{ o.customerName }}<br />
+          @if (o.company) {
+            {{ o.company }}<br />
+          }
+          {{ o.shippingAddress.line1 }}<br />
+          @if (o.shippingAddress.line2) {
+            {{ o.shippingAddress.line2 }}<br />
+          }
+          {{ o.shippingAddress.city }}@if (o.shippingAddress.region) {, <abbr [title]="provinceName(o.shippingAddress.region)">{{ o.shippingAddress.region }}</abbr>} {{ o.shippingAddress.postalCode }}<br />
+          {{ o.shippingAddress.country }}
+        </address>
+        @if (o.notes) {
+          <p class="text-body-sm whitespace-pre-line text-on-surface-variant"><span class="text-label-md text-heading">Notes:</span> {{ o.notes }}</p>
+        }
+      </section>
+    </div>
+  </div>
+}

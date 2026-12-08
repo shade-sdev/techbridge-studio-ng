@@ -12,6 +12,7 @@ interface NavItem {
   label: string;
   icon: string;
   exact: boolean;
+  adminOnly?: boolean;
 }
 
 @Component({
@@ -24,12 +25,20 @@ export class AdminLayout {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly nav: readonly NavItem[] = [
+  private readonly allNav: readonly NavItem[] = [
     { path: '/admin', label: 'Overview', icon: 'dashboard', exact: true },
     { path: '/admin/orders', label: 'Orders', icon: 'receipt_long', exact: false },
     { path: '/admin/inventory', label: 'Inventory', icon: 'inventory_2', exact: false },
     { path: '/admin/categories', label: 'Categories', icon: 'category', exact: false },
+    { path: '/admin/customers', label: 'Customers', icon: 'groups', exact: false },
+    { path: '/admin/users', label: 'Users', icon: 'manage_accounts', exact: false, adminOnly: true },
   ];
+  protected readonly nav = computed(() => this.allNav.filter((i) => !i.adminOnly || this.auth.canEdit()));
+
+  constructor() {
+    // Pick up role or name changes made by another admin since this session signed in.
+    this.auth.refresh();
+  }
 
   /** Page heading for the top bar — the deepest route's `title`. */
   private readonly routeTitle = toSignal(

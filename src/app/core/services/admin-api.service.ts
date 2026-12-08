@@ -11,6 +11,10 @@ import {
   OrderDetailsInput,
   OrderLineInput,
   OrderUpdate,
+  StaffInput,
+  AdminCustomer,
+  AdminCustomerInput,
+  StaffMember,
 } from '../../shared/models/admin.models';
 
 /** Backoffice writes. Reads use httpResource in the pages; these return promises for submit handlers. */
@@ -80,6 +84,30 @@ export class AdminApi {
   /** `ids`: every category, in the new display order. */
   reorderCategories(ids: string[]): Promise<AdminCategory[]> {
     return firstValueFrom(this.http.put<AdminCategory[]>('/api/admin/categories/order', { ids }));
+  }
+
+  // ── staff accounts (admins only) ──
+
+  createStaff(input: StaffInput): Promise<StaffMember> {
+    return firstValueFrom(this.http.post<StaffMember>('/api/admin/staff', input));
+  }
+
+  updateStaff(id: string, input: StaffInput): Promise<StaffMember> {
+    return firstValueFrom(this.http.put<StaffMember>(`/api/admin/staff/${id}`, input));
+  }
+
+  /** They lose access on their next request. */
+  deleteStaff(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.delete(`/api/admin/staff/${id}`));
+  }
+
+  updateCustomer(id: string, input: AdminCustomerInput): Promise<AdminCustomer> {
+    return firstValueFrom(this.http.put<AdminCustomer>(`/api/admin/customers/${id}`, input));
+  }
+
+  /** Removes the account and sign-in; their orders are kept (unlinked). */
+  deleteCustomer(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.delete(`/api/admin/customers/${id}`));
   }
 }
 

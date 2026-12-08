@@ -20,6 +20,7 @@ const routes: { pattern: RegExp; load: () => Promise<{ default: Handler }>; quer
   { pattern: /^\/sitemap\.xml$/, load: () => import('./api/store.js'), query: () => ({ path: 'sitemap' }) },
   { pattern: /^\/api\/auth\/login\/?$/, load: () => import('./api/auth/login.js') },
   { pattern: /^\/api\/admin(?:\/(.*))?$/, load: () => import('./api/admin.js'), query: (m) => ({ path: m[1] ?? '' }) },
+  { pattern: /^\/api\/account(?:\/(.*))?$/, load: () => import('./api/account.js'), query: (m) => ({ path: m[1] ?? '' }) },
   { pattern: /^\/api\/store(?:\/(.*))?$/, load: () => import('./api/store.js'), query: (m) => ({ path: m[1] ?? '' }) },
 ];
 

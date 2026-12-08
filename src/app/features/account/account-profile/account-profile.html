@@ -1,0 +1,105 @@
+<div class="grid items-start gap-gutter-lg lg:grid-cols-2">
+  <!-- Contact details -->
+  <section aria-labelledby="details-title" class="glass-panel flex flex-col gap-gutter-lg rounded-xl p-gutter-lg sm:p-gutter-xl">
+    <div class="flex flex-col gap-gutter-sm">
+      <h2 id="details-title" class="font-headline text-headline-sm text-heading">Your details</h2>
+      @if (profile.hasValue()) {
+        <p class="text-body-sm text-on-surface-variant">Member since {{ profile.value().createdAt | date: 'MMMM y' }}</p>
+      }
+    </div>
+    <form #detailsEl [formRoot]="detailsForm" (submit)="focusFirstInvalid(detailsEl)" novalidate class="flex flex-col gap-gutter-lg">
+      <app-text-field [field]="detailsForm.name" label="Full name" autocomplete="name" />
+      <app-text-field [field]="detailsForm.email" label="Email" type="email" autocomplete="email" hint="You sign in with this." />
+      <div class="grid gap-gutter-lg sm:grid-cols-2">
+        <app-text-field [field]="detailsForm.phone" label="Phone" type="tel" autocomplete="tel" [required]="false" />
+        <app-text-field [field]="detailsForm.company" label="Company" autocomplete="organization" [required]="false" />
+      </div>
+      <p class="text-body-sm text-on-surface-variant">We use these to fill in checkout. Past orders keep the details they were placed with.</p>
+      @if (detailsError()) {
+        <div role="alert" class="flex items-start gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
+          {{ detailsError() }}
+        </div>
+      }
+      <button
+        type="submit"
+        [disabled]="detailsForm().submitting()"
+        class="focus-ring inline-flex items-center justify-center gap-gutter-sm self-start rounded-full bg-primary px-gutter-lg py-2.5 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">save</span>
+        {{ detailsForm().submitting() ? 'Saving…' : 'Save details' }}
+      </button>
+    </form>
+  </section>
+
+  <div class="flex flex-col gap-gutter-lg">
+    <!-- Password -->
+    <section aria-labelledby="password-title" class="glass-panel flex flex-col gap-gutter-lg rounded-xl p-gutter-lg sm:p-gutter-xl">
+      <h2 id="password-title" class="font-headline text-headline-sm text-heading">Change password</h2>
+      <form #passwordEl [formRoot]="passwordForm" (submit)="focusFirstInvalid(passwordEl)" novalidate class="flex flex-col gap-gutter-lg">
+        <!-- Lets password managers match the change to this account. -->
+        <input type="email" autocomplete="username" [value]="profile.hasValue() ? profile.value().email : ''" hidden readonly />
+        <app-text-field [field]="passwordForm.currentPassword" label="Current password" type="password" autocomplete="current-password" />
+        <app-text-field
+          [field]="passwordForm.newPassword"
+          label="New password"
+          type="password"
+          autocomplete="new-password"
+          [hint]="'At least ' + minPassword + ' characters.'"
+        />
+        <app-text-field [field]="passwordForm.confirmPassword" label="Confirm new password" type="password" autocomplete="new-password" />
+        @if (passwordError()) {
+          <div role="alert" class="flex items-start gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
+            {{ passwordError() }}
+          </div>
+        }
+        <button
+          type="submit"
+          [disabled]="passwordForm().submitting()"
+          class="focus-ring inline-flex items-center justify-center gap-gutter-sm self-start rounded-full border border-outline-variant px-gutter-lg py-2.5 text-label-lg text-heading transition duration-state-change hover:bg-surface-container-low disabled:opacity-60"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">key</span>
+          {{ passwordForm().submitting() ? 'Changing…' : 'Change password' }}
+        </button>
+      </form>
+    </section>
+
+    <!-- Delete -->
+    <section aria-labelledby="delete-title" class="flex flex-col gap-gutter-md rounded-xl border border-error/40 p-gutter-lg sm:p-gutter-xl">
+      <div class="flex flex-col gap-gutter-sm">
+        <h2 id="delete-title" class="font-headline text-title-lg text-heading">Delete account</h2>
+        <p class="text-body-md text-on-surface-variant">
+          Removes your account and sign-in. Orders you've placed are kept for our records, but you won't be able to see them here.
+        </p>
+      </div>
+      <form #deleteEl [formRoot]="deleteForm" (submit)="focusFirstInvalid(deleteEl)" novalidate class="flex flex-col gap-gutter-md">
+        <app-text-field [field]="deleteForm.password" label="Password" type="password" autocomplete="current-password" />
+        @if (deleteError()) {
+          <div role="alert" class="flex items-start gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
+            {{ deleteError() }}
+          </div>
+        }
+        <button
+          type="submit"
+          [disabled]="deleting()"
+          class="focus-ring inline-flex items-center gap-gutter-sm self-start rounded-full border border-error px-gutter-md py-2 text-label-lg text-error transition duration-state-change hover:bg-error-container/60 disabled:opacity-60"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+          {{ deleting() ? 'Deleting…' : 'Delete my account' }}
+        </button>
+      </form>
+    </section>
+  </div>
+</div>
+
+<app-confirm-dialog
+  [(open)]="confirmOpen"
+  title="Delete your account?"
+  message="You'll be signed out and won't be able to sign in or see your orders here again. This can't be undone."
+  confirmLabel="Delete my account"
+  cancelLabel="Keep my account"
+  [danger]="true"
+  (confirmed)="deleteAccount()"
+/>
