@@ -89,13 +89,48 @@
   </main>
 
   <footer class="glass-bar relative z-10 mb-16 border-t border-outline-variant/60 lg:mb-0">
-    <div
-      class="mx-auto flex max-w-[1280px] flex-col gap-gutter-md px-page-margin-mobile py-gutter-xl text-body-sm text-on-surface-variant sm:flex-row sm:items-center sm:justify-between sm:px-page-margin"
-    >
-      <app-brand-mark />
-      <div class="flex flex-col gap-gutter-sm sm:items-end">
-        <a routerLink="/admin" class="focus-ring self-start rounded-sm hover:text-heading sm:self-auto">Backoffice</a>
-        <p>© {{ year }} TechBridge Studio. Prices in Canadian dollars (CAD).</p>
+    <div class="mx-auto flex max-w-[1280px] flex-col gap-gutter-lg px-page-margin-mobile py-gutter-xl text-body-sm text-on-surface-variant sm:px-page-margin">
+      <div class="grid gap-gutter-lg sm:grid-cols-2 lg:grid-cols-[2fr_1fr]">
+        <div class="flex flex-col gap-gutter-md">
+          <app-brand-mark />
+          @if (site.company(); as c) {
+            <address class="flex flex-col gap-gutter-xs not-italic">
+              @for (line of c.addressLines; track $index) {
+                <span class="py-0.5">{{ line }}</span>
+              }
+              @if (c.email) {
+                <a [href]="'mailto:' + c.email" class="focus-ring self-start rounded-sm py-0.5 hover:text-heading hover:underline">{{ c.email }}</a>
+              }
+              @if (c.phone) {
+                <a [href]="telHref(c.phone)" class="focus-ring self-start rounded-sm py-0.5 hover:text-heading hover:underline">{{ c.phone }}</a>
+              }
+            </address>
+          }
+        </div>
+
+        @if (site.footerPages().length) {
+          <nav aria-labelledby="footer-info-title" class="flex flex-col gap-gutter-sm">
+            <h2 id="footer-info-title" class="text-label-lg text-heading">Information</h2>
+            <ul class="flex flex-col gap-gutter-xs">
+              @for (p of site.footerPages(); track p.slug) {
+                <li>
+                  <a
+                    [routerLink]="['/pages', p.slug]"
+                    ariaCurrentWhenActive="page"
+                    routerLinkActive="text-heading underline"
+                    class="focus-ring inline-block rounded-sm py-0.5 hover:text-heading hover:underline"
+                    >{{ p.title }}</a
+                  >
+                </li>
+              }
+            </ul>
+          </nav>
+        }
+      </div>
+
+      <div class="flex flex-col gap-gutter-sm border-t border-outline-variant/60 pt-gutter-md sm:flex-row sm:items-center sm:justify-between">
+        <p>© {{ year }} {{ site.company()?.name ?? 'TechBridge Studio' }}. Prices in Canadian dollars (CAD).</p>
+        <a routerLink="/admin" class="focus-ring self-start rounded-sm py-0.5 hover:text-heading sm:self-auto">Backoffice</a>
       </div>
     </div>
   </footer>

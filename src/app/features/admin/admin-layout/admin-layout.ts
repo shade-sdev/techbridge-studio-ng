@@ -31,7 +31,7 @@ export class AdminLayout {
     { path: '/admin/inventory', label: 'Inventory', icon: 'inventory_2', exact: false },
     { path: '/admin/categories', label: 'Categories', icon: 'category', exact: false },
     { path: '/admin/customers', label: 'Customers', icon: 'groups', exact: false },
-    { path: '/admin/users', label: 'Users', icon: 'manage_accounts', exact: false, adminOnly: true },
+    { path: '/admin/settings', label: 'Settings', icon: 'settings', exact: false },
   ];
   protected readonly nav = computed(() => this.allNav.filter((i) => !i.adminOnly || this.auth.canEdit()));
 

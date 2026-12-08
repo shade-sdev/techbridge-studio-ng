@@ -2,6 +2,7 @@
 // /sitemap.xml here). Built from the live catalog so new products are discoverable without a deploy.
 import type { VercelRequest } from '@vercel/node';
 import { supabase } from './_supabase.js';
+import { listPublishedPageSlugs } from './_site.js';
 
 /** Public origin: SITE_URL when set (custom domain), otherwise the host the request came in on. */
 export function siteOrigin(req: VercelRequest): string {
@@ -38,9 +39,11 @@ const xml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 
 export async function sitemapXml(origin: string): Promise<string> {
-  const [products, categories] = await Promise.all([
+  const [products, categories, pages] = await Promise.all([
     supabase.from('products').select('slug, updated_at').eq('status', 'active').order('updated_at', { ascending: false }),
     supabase.from('categories').select('slug, updated_at').order('sort_order'),
+    // Information pages are optional for the sitemap: a missing table (migration 010 not run) mustn't break it.
+    listPublishedPageSlugs().catch(() => []),
   ]);
   if (products.error) throw products.error;
   if (categories.error) throw categories.error;
@@ -51,6 +54,7 @@ export async function sitemapXml(origin: string): Promise<string> {
     { loc: `${origin}/catalog` },
     ...categories.data.map((c) => ({ loc: `${origin}/catalog?category=${encodeURIComponent(c.slug)}`, lastmod: day(c.updated_at) })),
     ...products.data.map((p) => ({ loc: `${origin}/products/${encodeURIComponent(p.slug)}`, lastmod: day(p.updated_at) })),
+    ...pages.map((p) => ({ loc: `${origin}/pages/${encodeURIComponent(p.slug)}`, lastmod: day(p.updatedAt) })),
   ];
 
   const urls = entries

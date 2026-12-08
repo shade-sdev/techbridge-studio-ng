@@ -32,7 +32,7 @@ const emptyForm = (): UserFormModel => ({
   confirmPassword: '',
 });
 
-/** Add (/admin/users/new) or edit (/admin/users/:id) a backoffice account. Admins only (route guard + API). */
+/** Add (/admin/settings/users/new) or edit (/admin/settings/users/:id) a backoffice account. Admins only (route guard + API). */
 @Component({
   selector: 'app-user-editor',
   imports: [RouterLink, DatePipe, FormRoot, FormField, TextField, ConfirmDialog],
@@ -49,7 +49,7 @@ export class UserEditor implements HasUnsavedChanges {
   private readonly injector = inject(Injector);
   private readonly auth = inject(AuthService);
 
-  /** Route param; absent on /admin/users/new. */
+  /** Route param; absent on /admin/settings/users/new. */
   readonly id = input<string>();
 
   protected readonly isNew = computed(() => !this.id());
@@ -123,7 +123,7 @@ export class UserEditor implements HasUnsavedChanges {
       const name = this.member.hasValue() ? this.member.value().name : 'the user';
       this.userForm().reset();
       this.toast.show(`Deleted ${name}'s account.`, 'success');
-      await this.router.navigate(['/admin/users'], { replaceUrl: true });
+      await this.router.navigate(['/admin/settings/users'], { replaceUrl: true });
     } catch (err) {
       this.serverError.set(adminErrorMessage(err, "Couldn't delete the account. Please try again."));
     } finally {
@@ -146,7 +146,7 @@ export class UserEditor implements HasUnsavedChanges {
         const created = await this.api.createStaff(input);
         this.userForm().reset();
         this.toast.show(`Added ${created.name}. They can sign in now.`, 'success');
-        await this.router.navigate(['/admin/users'], { replaceUrl: true });
+        await this.router.navigate(['/admin/settings/users'], { replaceUrl: true });
       }
     } catch (err) {
       this.serverError.set(adminErrorMessage(err, "Couldn't save the account. Please try again."));

@@ -1,7 +1,7 @@
 <!-- Page header -->
 <div class="flex flex-wrap items-end justify-between gap-gutter-md">
   <div class="flex flex-col gap-gutter-sm">
-    <a routerLink="/admin/users" class="focus-ring inline-flex items-center gap-gutter-xs self-start rounded-sm text-label-lg text-on-surface-variant hover:text-heading">
+    <a routerLink="/admin/settings/users" class="focus-ring inline-flex items-center gap-gutter-xs self-start rounded-sm text-label-lg text-on-surface-variant hover:text-heading">
       <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
       Users
     </a>
@@ -13,7 +13,7 @@
   @if (isNew() || member.hasValue()) {
     <div class="flex items-center gap-gutter-sm">
       <a
-        routerLink="/admin/users"
+        routerLink="/admin/settings/users"
         class="focus-ring rounded-full border border-outline-variant px-gutter-lg py-2.5 text-label-lg text-heading transition duration-state-change hover:bg-surface-container-low"
         >Cancel</a
       >
@@ -59,7 +59,7 @@
       >
         Retry
       </button>
-      <a routerLink="/admin/users" class="focus-ring rounded-full px-gutter-md py-gutter-sm text-label-lg text-primary hover:underline">Back to users</a>
+      <a routerLink="/admin/settings/users" class="focus-ring rounded-full px-gutter-md py-gutter-sm text-label-lg text-primary hover:underline">Back to users</a>
     </div>
   </section>
 } @else {

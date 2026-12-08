@@ -2,15 +2,17 @@
 // (vercel.json rewrites "/api/store/:path*" → "/api/store?path=:path*", same as admin.ts).
 // Only ever returns data that is safe for anonymous shoppers.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { supabase, getCategories } from './_supabase.js';
+import { isMissingSchema, supabase, getCategories } from './_supabase.js';
 import { PRODUCT_SORTS, getProductBySlug, listProducts, type ProductSort } from './_catalog.js';
 import { robotsTxt, siteOrigin, sitemapXml } from './_seo.js';
 import { bearer, verifyCustomerToken } from './_auth.js';
 import { getCustomerAuth, linkOrder } from './_customers.js';
 import { parseProvince } from './_canada.js';
+import { getPublishedPage, getSiteInfo } from './_site.js';
 import { CheckoutError, getOrderForCustomer, isUuid, parseItems, parsePlaceOrder, runCheckout } from './_checkout.js';
 
-const CACHE_PUBLIC = 'public, s-maxage=30, stale-while-revalidate=300';
+// max-age=0: browsers revalidate (so backoffice edits show up straight away); Vercel's CDN still caches for 30s.
+const CACHE_PUBLIC = 'public, max-age=0, s-maxage=30, stale-while-revalidate=300';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const pathParam = req.query['path'];
@@ -44,6 +46,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return id ? handleProduct(res, id) : handleProducts(req, res);
     case 'orders':
       return handleOrder(res, id);
+    case 'site':
+    case 'pages':
+      try {
+        if (resource === 'pages') return await handlePage(res, id);
+        res.setHeader('Cache-Control', CACHE_PUBLIC);
+        return res.status(200).json(await getSiteInfo());
+      } catch (err) {
+        // Migration 010 not run yet: the storefront just goes without footer pages until it is.
+        if (!isMissingSchema(err)) throw err;
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(503).json({ error: 'Not available yet' });
+      }
     default:
       return res.status(404).json({ error: 'Not found' });
   }
@@ -79,6 +93,15 @@ async function handleProduct(res: VercelResponse, slug: string) {
   if (!product) return res.status(404).json({ error: 'Product not found' });
   res.setHeader('Cache-Control', CACHE_PUBLIC);
   return res.status(200).json(product);
+}
+
+// ── /api/store/pages/:slug — published information pages (privacy policy, terms…) ──
+
+async function handlePage(res: VercelResponse, slug?: string) {
+  const page = slug ? await getPublishedPage(slug) : null;
+  if (!page) return res.status(404).json({ error: 'Page not found' });
+  res.setHeader('Cache-Control', CACHE_PUBLIC);
+  return res.status(200).json(page);
 }
 
 // ── POST /api/store/quote  { items, region? }  ·  POST /api/store/checkout  { ...order } ──

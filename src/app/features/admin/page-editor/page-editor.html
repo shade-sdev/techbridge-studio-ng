@@ -1,0 +1,219 @@
+<!-- Page header -->
+<div class="flex flex-wrap items-end justify-between gap-gutter-md">
+  <div class="flex flex-col gap-gutter-sm">
+    <a routerLink="/admin/settings/pages" class="focus-ring inline-flex items-center gap-gutter-xs self-start rounded-sm text-label-lg text-on-surface-variant hover:text-heading">
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+      Pages
+    </a>
+    <h2 class="font-headline text-headline-sm text-heading sm:text-headline-md">
+      {{ isNew() ? 'Add page' : (page.hasValue() ? page.value().title : 'Edit page') }}
+    </h2>
+  </div>
+
+  @if (!readOnly() && (isNew() || page.hasValue())) {
+    <div class="flex items-center gap-gutter-sm">
+      <a
+        routerLink="/admin/settings/pages"
+        class="focus-ring rounded-full border border-outline-variant px-gutter-lg py-2.5 text-label-lg text-heading transition duration-state-change hover:bg-surface-container-low"
+        >Cancel</a
+      >
+      <button
+        type="submit"
+        form="page-form"
+        [disabled]="pageForm().submitting() || deleting()"
+        class="focus-ring inline-flex items-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-2.5 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">{{ isNew() ? 'add' : 'save' }}</span>
+        @if (pageForm().submitting()) {
+          Saving…
+        } @else {
+          {{ isNew() ? 'Create page' : 'Save changes' }}
+        }
+      </button>
+    </div>
+  }
+</div>
+
+@if (readOnly()) {
+  <p class="flex items-center gap-gutter-sm rounded-md bg-secondary-container/70 px-gutter-md py-3 text-body-md text-on-secondary-container">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
+    Your account is read-only, so this page can't be changed here.
+  </p>
+}
+
+@if (serverError()) {
+  <div role="alert" class="flex items-start gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
+    {{ serverError() }}
+  </div>
+}
+
+@if (id() && page.isLoading() && !page.hasValue()) {
+  <div class="grid gap-gutter-lg lg:grid-cols-2" aria-busy="true" aria-label="Loading page">
+    <div class="glass-panel h-96 animate-pulse rounded-lg"></div>
+    <div class="glass-panel h-96 animate-pulse rounded-lg"></div>
+  </div>
+} @else if (id() && page.error()) {
+  <section class="glass-panel flex flex-col items-start gap-gutter-md rounded-lg p-gutter-xl">
+    <span class="material-symbols-outlined text-headline-lg text-error" aria-hidden="true">search_off</span>
+    <h3 class="font-headline text-headline-sm text-heading">We couldn't load this page</h3>
+    <p class="text-body-md text-on-surface-variant">It may have been deleted, or the connection dropped.</p>
+    <div class="flex gap-gutter-sm">
+      <button type="button" (click)="page.reload()" class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low">
+        Retry
+      </button>
+      <a routerLink="/admin/settings/pages" class="focus-ring rounded-full px-gutter-md py-gutter-sm text-label-lg text-primary hover:underline">Back to pages</a>
+    </div>
+  </section>
+} @else {
+  <form
+    id="page-form"
+    #formEl
+    [formRoot]="pageForm"
+    (submit)="focusFirstInvalid(formEl)"
+    novalidate
+    class="grid items-start gap-gutter-lg lg:grid-cols-2"
+  >
+    <div class="flex min-w-0 flex-col gap-gutter-lg">
+      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Details</legend>
+        <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Details</h3>
+        <app-text-field [field]="pageForm.title" label="Title" />
+        <app-text-field
+          [field]="pageForm.slug"
+          label="URL"
+          [required]="false"
+          [mono]="true"
+          [hint]="'Page address: ' + publicPath() + '. Leave blank to make it from the title. Changing it breaks old links.'"
+        />
+        <app-text-field
+          [field]="pageForm.summary"
+          label="Summary"
+          [required]="false"
+          [multiline]="true"
+          [rows]="2"
+          hint="One or two sentences shown in search results."
+        />
+      </fieldset>
+
+      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Content</legend>
+        <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Content</h3>
+        <app-text-field [field]="pageForm.body" label="Page text" [required]="false" [multiline]="true" [rows]="18" />
+
+        <details class="group rounded-md border border-outline-variant/60 bg-surface-container-lowest/60">
+          <summary class="focus-ring flex cursor-pointer items-center justify-between gap-gutter-sm rounded-md px-gutter-md py-3 text-label-lg text-heading">
+            Formatting and placeholders
+            <span class="material-symbols-outlined text-title-md transition-transform group-open:rotate-180" aria-hidden="true">expand_more</span>
+          </summary>
+          <div class="flex flex-col gap-gutter-md px-gutter-md pb-gutter-md text-body-sm text-on-surface-variant">
+            <dl class="grid grid-cols-[auto_1fr] gap-x-gutter-md gap-y-gutter-xs">
+              <dt class="font-mono text-mono-sm text-heading">## Heading</dt><dd>Section heading</dd>
+              <dt class="font-mono text-mono-sm text-heading">### Heading</dt><dd>Smaller heading</dd>
+              <dt class="font-mono text-mono-sm text-heading">- Item</dt><dd>Bulleted list (1. for numbered)</dd>
+              <dt class="font-mono text-mono-sm text-heading">**bold**</dt><dd>Bold text</dd>
+              <dt class="font-mono text-mono-sm text-heading">[text](https://…)</dt><dd>Link (also /pages/terms-of-sale or mailto:)</dd>
+              <dt class="font-mono text-mono-sm text-heading">Blank line</dt><dd>New paragraph</dd>
+            </dl>
+            <p>Placeholders are filled in from Settings → Company, so the page stays up to date:</p>
+            <dl class="grid grid-cols-[auto_1fr] gap-x-gutter-md gap-y-gutter-xs">
+              @for (p of placeholders; track p.token) {
+                <dt class="font-mono text-mono-sm text-heading">{{ p.token }}</dt>
+                <dd>{{ p.label }}</dd>
+              }
+            </dl>
+          </div>
+        </details>
+      </fieldset>
+
+      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Visibility</legend>
+        <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Visibility</h3>
+        <label class="flex cursor-pointer items-start gap-gutter-sm">
+          <input type="checkbox" [formField]="pageForm.isPublished" class="focus-ring mt-0.5 size-5 shrink-0 rounded accent-primary" />
+          <span class="flex flex-col">
+            <span class="text-label-lg text-heading">Published</span>
+            <span class="text-body-sm text-on-surface-variant">Drafts are only visible here.</span>
+          </span>
+        </label>
+        <label class="flex cursor-pointer items-start gap-gutter-sm">
+          <input type="checkbox" [formField]="pageForm.showInFooter" class="focus-ring mt-0.5 size-5 shrink-0 rounded accent-primary" />
+          <span class="flex flex-col">
+            <span class="text-label-lg text-heading">Link from the store footer</span>
+            <span class="text-body-sm text-on-surface-variant">Once published.</span>
+          </span>
+        </label>
+        <app-text-field
+          [field]="pageForm.sortOrder"
+          label="Footer position"
+          inputmode="numeric"
+          hint="Lower numbers come first."
+        />
+      </fieldset>
+
+      @if (!isNew() && page.hasValue() && !readOnly()) {
+        <section aria-labelledby="page-delete-title" class="flex flex-col items-start gap-gutter-sm rounded-lg border border-error/40 p-gutter-lg">
+          <h3 id="page-delete-title" class="text-title-md text-heading">Delete page</h3>
+          <p class="text-body-sm text-on-surface-variant">Links to it will stop working. To hide it for now, unpublish it instead.</p>
+          <button
+            type="button"
+            (click)="confirmOpen.set(true)"
+            [disabled]="deleting()"
+            class="focus-ring inline-flex items-center gap-gutter-sm rounded-full border border-error px-gutter-md py-2 text-label-lg text-error transition duration-state-change hover:bg-error-container/60 disabled:opacity-60"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+            {{ deleting() ? 'Deleting…' : 'Delete page' }}
+          </button>
+        </section>
+      }
+    </div>
+
+    <section aria-labelledby="page-preview-title" class="flex min-w-0 flex-col gap-gutter-sm lg:sticky lg:top-24">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <h3 id="page-preview-title" class="text-label-lg text-on-surface-variant">Storefront preview</h3>
+        @if (page.hasValue() && page.value().isPublished && !pageForm().dirty()) {
+          <a
+            [href]="'/pages/' + page.value().slug"
+            target="_blank"
+            rel="noopener"
+            class="focus-ring inline-flex items-center gap-gutter-xs rounded-sm text-label-lg text-primary hover:underline"
+          >
+            View on store
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">open_in_new</span>
+            <span class="sr-only">(opens in a new tab)</span>
+          </a>
+        }
+      </div>
+
+      @if (missing().length) {
+        <p class="flex items-start gap-gutter-sm rounded-md bg-warning-container px-gutter-md py-3 text-body-sm text-on-warning-container">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">warning</span>
+          <span>
+            Not filled in yet: {{ missing().join(', ') }}. Add them under
+            <a routerLink="/admin/settings/company" class="focus-ring rounded-sm font-semibold underline">Company</a>, or the
+            text will have gaps.
+          </span>
+        </p>
+      }
+
+      <div
+        tabindex="0"
+        role="region"
+        aria-label="Page preview"
+        class="focus-ring flex max-h-[calc(100dvh-10rem)] flex-col gap-gutter-lg overflow-y-auto rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg"
+      >
+        <p class="font-headline text-headline-sm text-heading">{{ previewTitle() }}</p>
+        <app-rich-text [source]="previewBody()" [headingLevel]="4" class="text-body-md!" inert />
+      </div>
+    </section>
+  </form>
+
+  <app-confirm-dialog
+    [(open)]="confirmOpen"
+    [title]="'Delete ' + (page.hasValue() ? page.value().title : 'page') + '?'"
+    message="It disappears from the store and the footer. This can't be undone."
+    confirmLabel="Delete page"
+    [danger]="true"
+    (confirmed)="remove()"
+  />
+}

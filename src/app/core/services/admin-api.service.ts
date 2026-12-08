@@ -16,6 +16,7 @@ import {
   AdminCustomerInput,
   StaffMember,
 } from '../../shared/models/admin.models';
+import { AdminPage, CompanySettings, PageInput } from '../../shared/models/site.models';
 
 /** Backoffice writes. Reads use httpResource in the pages; these return promises for submit handlers. */
 @Service()
@@ -67,6 +68,24 @@ export class AdminApi {
   }
 
   // ── categories ──
+
+  // ── settings & pages ──
+
+  saveCompanySettings(input: CompanySettings): Promise<CompanySettings> {
+    return firstValueFrom(this.http.put<CompanySettings>('/api/admin/settings', input));
+  }
+
+  createPage(input: PageInput): Promise<AdminPage> {
+    return firstValueFrom(this.http.post<AdminPage>('/api/admin/pages', input));
+  }
+
+  updatePage(id: string, input: PageInput): Promise<AdminPage> {
+    return firstValueFrom(this.http.put<AdminPage>(`/api/admin/pages/${id}`, input));
+  }
+
+  deletePage(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.delete(`/api/admin/pages/${id}`));
+  }
 
   createCategory(input: CategoryInput): Promise<AdminCategory> {
     return firstValueFrom(this.http.post<AdminCategory>('/api/admin/categories', input));

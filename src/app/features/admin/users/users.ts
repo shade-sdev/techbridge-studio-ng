@@ -9,7 +9,7 @@ import { STAFF_ROLE_LABELS, StaffMember } from '../../../shared/models/admin.mod
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { StatusPill } from '../../../shared/components/status-pill/status-pill';
 
-/** /admin/users — backoffice accounts (admins only). */
+/** /admin/settings/users — backoffice accounts (admins only). */
 @Component({
   selector: 'app-users',
   imports: [RouterLink, DatePipe, ConfirmDialog, StatusPill],

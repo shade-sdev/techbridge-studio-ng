@@ -5,6 +5,7 @@ import { FormField, FormRoot, form } from '@angular/forms/signals';
 import { CartService } from '../../../core/services/cart.service';
 import { CatalogService } from '../../../core/services/catalog.service';
 import { CustomerAuthService } from '../../../core/services/customer-auth.service';
+import { SiteService, telHref } from '../../../core/services/site.service';
 import { BrandMark } from '../../../shared/components/brand-mark/brand-mark';
 import { GlassBackdrop } from '../../../shared/components/glass-backdrop/glass-backdrop';
 import { CartDrawer } from '../cart-drawer/cart-drawer';
@@ -20,6 +21,8 @@ export class StoreLayout {
   protected readonly catalog = inject(CatalogService);
   protected readonly cart = inject(CartService);
   protected readonly customer = inject(CustomerAuthService);
+  protected readonly site = inject(SiteService);
+  protected readonly telHref = telHref;
   protected readonly year = new Date().getFullYear();
 
   private readonly searchModel = signal({ q: '' });

@@ -1,0 +1,164 @@
+@if (readOnly()) {
+  <p class="flex items-center gap-gutter-sm rounded-md bg-secondary-container/70 px-gutter-md py-3 text-body-md text-on-secondary-container">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
+    Your account is read-only, so these details can't be changed here.
+  </p>
+}
+
+@if (serverError()) {
+  <div role="alert" class="flex items-start gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
+    {{ serverError() }}
+  </div>
+}
+
+@if (settings.isLoading() && !settings.hasValue()) {
+  <div class="grid gap-gutter-lg lg:grid-cols-12" aria-busy="true" aria-label="Loading company details">
+    <div class="glass-panel h-96 animate-pulse rounded-lg lg:col-span-8"></div>
+    <div class="glass-panel h-56 animate-pulse rounded-lg lg:col-span-4"></div>
+  </div>
+} @else if (settings.error()) {
+  <section role="alert" class="glass-panel flex flex-col items-start gap-gutter-md rounded-lg p-gutter-xl">
+    <h2 class="font-headline text-headline-sm text-heading">We couldn't load the company details</h2>
+    <p class="text-body-md text-on-surface-variant">If you just updated the app, the database may need its latest migration.</p>
+    <button
+      type="button"
+      (click)="settings.reload()"
+      class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low"
+    >
+      Retry
+    </button>
+  </section>
+} @else {
+  <form
+    id="company-form"
+    #formEl
+    [formRoot]="settingsForm"
+    (submit)="focusFirstInvalid(formEl)"
+    novalidate
+    class="grid items-start gap-gutter-lg lg:grid-cols-12"
+  >
+    <div class="flex min-w-0 flex-col gap-gutter-lg lg:col-span-8">
+      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Business</legend>
+        <div class="flex flex-col gap-gutter-sm" aria-hidden="true">
+          <h2 class="font-headline text-title-lg text-heading">Business</h2>
+          <p class="text-body-sm text-on-surface-variant">Printed at the top of every receipt and invoice, and shown in the store footer.</p>
+        </div>
+        <app-text-field [field]="settingsForm.storeName" label="Business name" autocomplete="organization" />
+        <app-text-field
+          [field]="settingsForm.businessAddress"
+          label="Address"
+          [required]="false"
+          [multiline]="true"
+          [rows]="3"
+          autocomplete="street-address"
+          hint="One line per address line, e.g. street, then city, province and postal code."
+        />
+      </fieldset>
+
+      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Contact</legend>
+        <h2 class="font-headline text-title-lg text-heading" aria-hidden="true">Contact</h2>
+        <div class="grid gap-gutter-lg sm:grid-cols-2">
+          <app-text-field [field]="settingsForm.businessEmail" label="Business email" type="email" [required]="false" autocomplete="email" />
+          <app-text-field [field]="settingsForm.businessPhone" label="Phone" type="tel" [required]="false" autocomplete="tel" />
+          <app-text-field
+            [field]="settingsForm.businessWebsite"
+            label="Website"
+            [required]="false"
+            autocomplete="url"
+            hint="Without https://, as you want it printed."
+          />
+          <app-text-field
+            [field]="settingsForm.supportEmail"
+            label="Support email"
+            type="email"
+            [required]="false"
+            hint="Shown to shoppers with their order. Leave blank to use the business email."
+          />
+        </div>
+      </fieldset>
+
+      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Sales tax registration</legend>
+        <div class="flex flex-col gap-gutter-sm" aria-hidden="true">
+          <h2 class="font-headline text-title-lg text-heading">Sales tax registration</h2>
+          <p class="text-body-sm text-on-surface-variant">
+            Once you're registered, receipts must show your numbers. Leave them blank until then.
+          </p>
+        </div>
+        <div class="grid gap-gutter-lg sm:grid-cols-2">
+          <app-text-field [field]="settingsForm.gstNumber" label="GST/HST number" [required]="false" [mono]="true" hint="e.g. 123456789 RT 0001" />
+          <app-text-field [field]="settingsForm.qstNumber" label="QST number" [required]="false" [mono]="true" hint="e.g. 1234567890 TQ 0001" />
+        </div>
+      </fieldset>
+
+      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Payment instructions</legend>
+        <h2 class="font-headline text-title-lg text-heading" aria-hidden="true">Payment instructions</h2>
+        <app-text-field
+          [field]="settingsForm.paymentInstructions"
+          label="How to pay by bank transfer"
+          [required]="false"
+          [multiline]="true"
+          [rows]="4"
+          hint="Shown on the order confirmation and printed on unpaid invoices."
+        />
+      </fieldset>
+
+      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+        <legend class="sr-only">Privacy officer</legend>
+        <div class="flex flex-col gap-gutter-sm" aria-hidden="true">
+          <h2 class="font-headline text-title-lg text-heading">Privacy officer</h2>
+          <p class="text-body-sm text-on-surface-variant">
+            The person in charge of protecting personal information (required in Quebec). Named in your privacy policy.
+          </p>
+        </div>
+        <div class="grid gap-gutter-lg sm:grid-cols-2">
+          <app-text-field [field]="settingsForm.privacyOfficerName" label="Name or title" [required]="false" autocomplete="off" />
+          <app-text-field
+            [field]="settingsForm.privacyOfficerEmail"
+            label="Email"
+            type="email"
+            [required]="false"
+            autocomplete="off"
+            hint="Leave blank to use the business email."
+          />
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="flex min-w-0 flex-col gap-gutter-lg lg:sticky lg:top-24 lg:col-span-4">
+      <section aria-labelledby="receipt-preview-title" class="flex flex-col gap-gutter-sm">
+        <h2 id="receipt-preview-title" class="text-label-lg text-on-surface-variant">Receipt header preview</h2>
+        <div class="flex flex-col gap-gutter-xs rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg text-body-sm text-on-surface">
+          <p class="text-title-md text-heading">{{ preview().name }}</p>
+          @for (line of preview().addressLines; track $index) {
+            <p>{{ line }}</p>
+          }
+          @for (line of preview().contact; track $index) {
+            <p>{{ line }}</p>
+          }
+          @if (preview().gst) {
+            <p class="font-mono text-mono-sm">GST/HST: {{ preview().gst }}</p>
+          }
+          @if (preview().qst) {
+            <p class="font-mono text-mono-sm">QST: {{ preview().qst }}</p>
+          }
+        </div>
+      </section>
+
+      @if (!readOnly()) {
+        <button
+          type="submit"
+          [disabled]="settingsForm().submitting()"
+          class="focus-ring inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-2.5 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">save</span>
+          {{ settingsForm().submitting() ? 'Saving…' : 'Save changes' }}
+        </button>
+      }
+    </div>
+  </form>
+}

@@ -47,6 +47,17 @@ import {
 } from './_admin-categories.js';
 import { createStaff, deleteStaff, getStaff, listStaff, parseStaffInput, updateStaff } from './_admin-staff.js';
 import { sendReceipt } from './_receipt-response.js';
+import {
+  createPage,
+  deletePage,
+  getAdminPage,
+  getCompanySettings,
+  listAdminPages,
+  parseCompanySettings,
+  parsePageInput,
+  saveCompanySettings,
+  updatePage,
+} from './_site.js';
 import { deleteCustomer, getAdminCustomer, listAdminCustomers, updateAdminCustomer } from './_customers.js';
 import type { ProductStatus } from './_supabase.js';
 
@@ -93,6 +104,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return await handleCustomers(req, res, id);
       case 'staff':
         return await handleStaff(req, res, caller, id);
+      case 'settings':
+        return await handleSettings(req, res, id);
+      case 'pages':
+        return await handlePages(req, res, id);
       case 'products':
         return await handleProducts(req, res, id, sub);
       case 'orders':
@@ -223,6 +238,36 @@ async function handleCustomers(req: VercelRequest, res: VercelResponse, id?: str
   if (req.method === 'PUT') return res.status(200).json(await updateAdminCustomer(id, req.body));
   if (req.method === 'DELETE') {
     await deleteCustomer(id);
+    return res.status(204).end();
+  }
+  return res.status(405).json({ error: 'Method not allowed' });
+}
+
+// ── /api/admin/settings  (company details) ───────────────────────────────────
+
+async function handleSettings(req: VercelRequest, res: VercelResponse, id?: string) {
+  if (id) return res.status(404).json({ error: 'Not found' });
+  if (req.method === 'GET') return res.status(200).json(await getCompanySettings());
+  if (req.method === 'PUT') return res.status(200).json(await saveCompanySettings(parseCompanySettings(req.body)));
+  return res.status(405).json({ error: 'Method not allowed' });
+}
+
+// ── /api/admin/pages[/:id]  (storefront information pages) ───────────────────
+
+async function handlePages(req: VercelRequest, res: VercelResponse, id?: string) {
+  if (!id) {
+    if (req.method === 'GET') return res.status(200).json(await listAdminPages());
+    if (req.method === 'POST') return res.status(201).json(await createPage(parsePageInput(req.body)));
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+  if (!isUuid(id)) return res.status(404).json({ error: 'Page not found' });
+  if (req.method === 'GET') {
+    const page = await getAdminPage(id);
+    return page ? res.status(200).json(page) : res.status(404).json({ error: 'Page not found' });
+  }
+  if (req.method === 'PUT') return res.status(200).json(await updatePage(id, parsePageInput(req.body)));
+  if (req.method === 'DELETE') {
+    await deletePage(id);
     return res.status(204).end();
   }
   return res.status(405).json({ error: 'Method not allowed' });

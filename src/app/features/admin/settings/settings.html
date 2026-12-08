@@ -1,0 +1,19 @@
+<nav aria-label="Settings" class="-mx-page-margin-mobile overflow-x-auto px-page-margin-mobile sm:mx-0 sm:px-0">
+  <ul class="flex gap-gutter-sm">
+    @for (tab of tabs(); track tab.path) {
+      <li>
+        <a
+          [routerLink]="tab.path"
+          routerLinkActive
+          ariaCurrentWhenActive="page"
+          class="focus-ring inline-flex items-center gap-gutter-sm rounded-full border border-outline-variant bg-surface-container-lowest/70 px-gutter-md py-1.5 text-label-lg whitespace-nowrap text-on-surface-variant transition duration-state-change hover:text-heading aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-on-primary"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">{{ tab.icon }}</span>
+          {{ tab.label }}
+        </a>
+      </li>
+    }
+  </ul>
+</nav>
+
+<router-outlet />

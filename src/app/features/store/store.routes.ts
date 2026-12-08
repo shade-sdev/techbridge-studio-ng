@@ -31,6 +31,12 @@ export const storeRoutes: Routes = [
         loadComponent: () => import('./product-detail/product-detail').then((m) => m.ProductDetail),
       },
       {
+        // Privacy policy, terms… (Settings → Pages). Title and description are set once the page loads.
+        path: 'pages/:slug',
+        data: { managesSeo: true },
+        loadComponent: () => import('./info-page/info-page').then((m) => m.InfoPage),
+      },
+      {
         path: 'orders/:id',
         title: 'Order confirmed',
         loadComponent: () => import('./order-confirmation/order-confirmation').then((m) => m.OrderConfirmation),

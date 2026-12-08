@@ -6,7 +6,7 @@
   </p>
   <a
     id="add-user"
-    routerLink="/admin/users/new"
+    routerLink="/admin/settings/users/new"
     class="focus-ring inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-2.5 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90"
   >
     <span class="material-symbols-outlined text-title-md" aria-hidden="true">person_add</span>
@@ -44,7 +44,7 @@
 
         <div class="flex min-w-0 flex-1 flex-col gap-gutter-xs">
           <span class="flex flex-wrap items-center gap-gutter-sm">
-            <a [routerLink]="['/admin/users', u.id]" class="focus-ring rounded-sm text-title-md text-heading hover:text-primary hover:underline">
+            <a [routerLink]="['/admin/settings/users', u.id]" class="focus-ring rounded-sm text-title-md text-heading hover:text-primary hover:underline">
               {{ u.name }}
             </a>
             @if (isMe) {
@@ -66,7 +66,7 @@
 
         <div class="flex shrink-0 items-center gap-gutter-xs">
           <a
-            [routerLink]="['/admin/users', u.id]"
+            [routerLink]="['/admin/settings/users', u.id]"
             class="focus-ring inline-flex size-11 items-center justify-center rounded-full text-on-surface-variant transition duration-state-change hover:bg-surface-container-low hover:text-heading"
           >
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">edit</span>

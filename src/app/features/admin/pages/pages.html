@@ -1,0 +1,81 @@
+<!-- Toolbar -->
+<div class="flex flex-wrap items-end justify-between gap-gutter-md">
+  <p class="max-w-2xl text-body-md text-on-surface-variant">
+    Pages like your privacy policy and terms of sale. Published pages are linked from the store footer, in the order listed
+    here.
+  </p>
+  @if (auth.canEdit()) {
+    <a
+      routerLink="/admin/settings/pages/new"
+      class="focus-ring inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-2.5 text-label-lg text-on-primary shadow-sm transition duration-state-change hover:bg-primary/90"
+    >
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+      Add Page
+    </a>
+  }
+</div>
+
+@if (drafts() > 0) {
+  <p class="flex items-start gap-gutter-sm rounded-md bg-warning-container px-gutter-md py-3 text-body-md text-on-warning-container">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">gavel</span>
+    <span>
+      {{ drafts() === 1 ? '1 page is a draft' : drafts() + ' pages are drafts' }}, so shoppers can't see
+      {{ drafts() === 1 ? 'it' : 'them' }} yet. The starter pages are templates: check they match how you actually work —
+      ideally with a lawyer — then publish them.
+    </span>
+  </p>
+}
+
+@if (list.isLoading() && !list.hasValue()) {
+  <div class="glass-panel flex flex-col gap-gutter-sm rounded-lg p-gutter-lg" aria-busy="true" aria-label="Loading pages">
+    @for (s of [1, 2, 3, 4]; track s) {
+      <div class="h-16 animate-pulse rounded-md bg-surface-container-high/60"></div>
+    }
+  </div>
+} @else if (list.error()) {
+  <div role="alert" class="glass-panel flex flex-wrap items-center justify-between gap-gutter-md rounded-lg p-gutter-lg">
+    <p class="text-title-md text-on-surface">Couldn't load pages</p>
+    <button
+      type="button"
+      (click)="list.reload()"
+      class="focus-ring rounded-full border border-outline-variant px-gutter-md py-gutter-sm text-label-lg text-primary hover:bg-surface-container-low"
+    >
+      Retry
+    </button>
+  </div>
+} @else if (rows().length === 0) {
+  <section class="glass-panel flex flex-col items-start gap-gutter-md rounded-lg p-gutter-xl">
+    <span class="material-symbols-outlined text-headline-lg text-primary" aria-hidden="true">article</span>
+    <h2 class="font-headline text-headline-sm text-heading">No pages yet</h2>
+    <p class="text-body-md text-on-surface-variant">Add your privacy policy, terms of sale, shipping and returns pages.</p>
+  </section>
+} @else {
+  <ul class="glass-panel flex flex-col divide-y divide-outline-variant/40 overflow-hidden rounded-lg" aria-label="Pages">
+    @for (p of rows(); track p.id) {
+      <li class="flex flex-wrap items-center gap-gutter-md p-gutter-md sm:flex-nowrap sm:px-gutter-lg">
+        <span class="inline-flex size-12 shrink-0 items-center justify-center rounded-md bg-secondary-container/70 text-primary" aria-hidden="true">
+          <span class="material-symbols-outlined text-headline-sm">article</span>
+        </span>
+
+        <div class="flex min-w-0 flex-1 flex-col gap-gutter-xs">
+          <a [routerLink]="['/admin/settings/pages', p.id]" class="focus-ring self-start rounded-sm text-title-md text-heading hover:text-primary hover:underline">
+            {{ p.title }}
+          </a>
+          <span class="truncate font-mono text-mono-sm text-on-surface-variant">/pages/{{ p.slug }}</span>
+          <span class="text-body-sm text-on-surface-variant">Updated {{ p.updatedAt | date: 'mediumDate' }}</span>
+        </div>
+
+        <div class="flex shrink-0 flex-wrap items-center gap-gutter-sm pl-14 sm:pl-0">
+          @if (p.isPublished) {
+            <app-status-pill tone="success">Published</app-status-pill>
+            @if (p.showInFooter) {
+              <app-status-pill tone="info">In footer</app-status-pill>
+            }
+          } @else {
+            <app-status-pill tone="warning">Draft</app-status-pill>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+}
