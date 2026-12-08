@@ -7,6 +7,7 @@ import { PRODUCT_SORTS, getProductBySlug, listProducts, type ProductSort } from 
 import { robotsTxt, siteOrigin, sitemapXml } from './_seo.js';
 import { bearer, verifyCustomerToken } from './_auth.js';
 import { getCustomerAuth, linkOrder } from './_customers.js';
+import { parseProvince } from './_canada.js';
 import { CheckoutError, getOrderForCustomer, isUuid, parseItems, parsePlaceOrder, runCheckout } from './_checkout.js';
 
 const CACHE_PUBLIC = 'public, s-maxage=30, stale-while-revalidate=300';
@@ -80,13 +81,16 @@ async function handleProduct(res: VercelResponse, slug: string) {
   return res.status(200).json(product);
 }
 
-// ── POST /api/store/quote  { items }  ·  POST /api/store/checkout  { ...order } ──
+// ── POST /api/store/quote  { items, region? }  ·  POST /api/store/checkout  { ...order } ──
 
 async function handleCheckout(req: VercelRequest, res: VercelResponse, place: boolean) {
   res.setHeader('Cache-Control', 'no-store');
   try {
     const body = (req.body ?? {}) as Record<string, unknown>;
-    const payload = place ? parsePlaceOrder(body) : { items: parseItems(body['items']) };
+    // A quote may name the province (tax depends on it); unknown or missing means no tax yet.
+    const payload = place
+      ? parsePlaceOrder(body)
+      : { items: parseItems(body['items']), region: parseProvince(body['region']) ?? undefined };
     const result = await runCheckout(payload, place);
     // Signed-in shoppers: the order also shows up in their account. Guests (or an expired token) still check out.
     // Best effort: the order is already placed, so a failed link must not turn into an error for the shopper.

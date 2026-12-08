@@ -1,3 +1,4 @@
+import { taxLines } from '../../../shared/models/tax';
 import { Component, computed, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
@@ -8,6 +9,7 @@ import { OrderOption, PAYMENT_METHOD_LABELS } from '../../../shared/models/check
 import { provinceName } from '../../../shared/models/canada';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { StatusPill } from '../../../shared/components/status-pill/status-pill';
+import { ReceiptButton } from '../../../shared/components/receipt-button/receipt-button';
 
 interface Step {
   label: string;
@@ -20,7 +22,7 @@ const PROGRESS: OrderStatus[] = ['pending', 'processing', 'shipped', 'delivered'
 /** /account/orders/:id — one of the shopper's orders, with where it is now. */
 @Component({
   selector: 'app-account-order',
-  imports: [RouterLink, DatePipe, MoneyPipe, StatusPill],
+  imports: [RouterLink, DatePipe, MoneyPipe, StatusPill, ReceiptButton],
   templateUrl: './account-order.html',
   host: { class: 'flex flex-col gap-gutter-lg' },
 })
@@ -34,6 +36,8 @@ export class AccountOrder {
   protected readonly paymentTones = PAYMENT_STATUS_TONES;
   protected readonly methodLabels = PAYMENT_METHOD_LABELS;
   protected readonly provinceName = provinceName;
+  /** GST / PST / QST / HST rows with their rates (shared/models/tax.ts). */
+  protected readonly taxLines = taxLines;
 
   /** Received → Being prepared → On its way → Delivered (not shown for cancelled orders). */
   protected readonly steps = computed<Step[]>(() => {

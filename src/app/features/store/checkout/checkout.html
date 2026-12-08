@@ -166,10 +166,17 @@
                 <dt>Insured shipping</dt>
                 <dd class="tabular-nums">{{ t.shippingCents ? (t.shippingCents | money) : 'Free' }}</dd>
               </div>
-              @if (t.taxCents) {
-                <div class="flex justify-between text-on-surface-variant">
-                  <dt>Tax</dt>
-                  <dd class="tabular-nums">{{ t.taxCents | money }}</dd>
+              @if (t.taxRegion) {
+                @for (line of taxLines(); track line.label) {
+                  <div class="flex justify-between text-on-surface-variant">
+                    <dt>{{ line.label }}</dt>
+                    <dd class="tabular-nums">{{ line.cents | money }}</dd>
+                  </div>
+                }
+              } @else {
+                <div class="flex justify-between gap-gutter-md text-on-surface-variant">
+                  <dt>Sales tax</dt>
+                  <dd class="text-right">Added once you choose your province</dd>
                 </div>
               }
               <div class="flex items-baseline justify-between border-t border-outline-variant/50 pt-gutter-sm">

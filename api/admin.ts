@@ -46,6 +46,7 @@ import {
   updateCategory,
 } from './_admin-categories.js';
 import { createStaff, deleteStaff, getStaff, listStaff, parseStaffInput, updateStaff } from './_admin-staff.js';
+import { sendReceipt } from './_receipt-response.js';
 import { deleteCustomer, getAdminCustomer, listAdminCustomers, updateAdminCustomer } from './_customers.js';
 import type { ProductStatus } from './_supabase.js';
 
@@ -269,6 +270,10 @@ async function handleOrders(req: VercelRequest, res: VercelResponse, id?: string
     );
   }
   if (!isUuid(id)) return res.status(404).json({ error: 'Order not found' });
+  if (sub === 'receipt') {
+    if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+    return sendReceipt(res, id);
+  }
   if (sub === 'items') {
     if (req.method !== 'PUT') return res.status(405).json({ error: 'Method not allowed' });
     await editOrderItems(id, req.body);

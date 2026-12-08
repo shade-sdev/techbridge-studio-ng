@@ -2,6 +2,7 @@
 import { ProductImage, ProductOption, ProductSpec } from './catalog.models';
 import { PaymentMethod } from './checkout.models';
 import { StaffRole } from './auth.models';
+import { TaxAmounts, TaxRates } from './tax';
 
 export interface Page<T> {
   items: T[];
@@ -117,6 +118,10 @@ export interface AdminOrder {
   subtotalCents: number;
   shippingCents: number;
   taxCents: number;
+  /** Each tax that applies (migration 008); zero amounts where it doesn't. */
+  taxes: TaxAmounts;
+  /** Rates applied; null on orders placed before tax by province. */
+  taxRates: TaxRates | null;
   totalCents: number;
   currency: string;
   notes: string | null;

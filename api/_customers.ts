@@ -2,6 +2,7 @@
 import { supabase } from './_supabase.js';
 import { AdminError, PAGE_SIZE } from './_admin-products.js';
 import { hashPassword } from './_auth.js';
+import { TAX_COLUMNS, orderTaxes } from './_checkout.js';
 
 export const MIN_PASSWORD = 10;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -200,7 +201,7 @@ export async function getCustomerOrder(customerId: string, orderId: string) {
     .from('orders')
     .select(
       `id, order_number, status, payment_status, payment_method, customer_name, customer_email, customer_phone, company,
-       shipping_address, subtotal_cents, shipping_cents, tax_cents, total_cents, currency, notes,
+       shipping_address, subtotal_cents, shipping_cents, tax_cents, ${TAX_COLUMNS}, total_cents, currency, notes,
        created_at, paid_at, shipped_at, delivered_at, cancelled_at,
        items:order_items(sku, name, options, unit_price_cents, quantity, line_total_cents)`,
     )
@@ -224,6 +225,7 @@ export async function getCustomerOrder(customerId: string, orderId: string) {
     subtotalCents: o.subtotal_cents,
     shippingCents: o.shipping_cents,
     taxCents: o.tax_cents,
+    ...orderTaxes(o),
     totalCents: o.total_cents,
     currency: o.currency,
     notes: o.notes,

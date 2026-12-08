@@ -6,6 +6,8 @@ import { SHIP_COUNTRY, parsePostalCode, parseProvince } from './_canada.js';
 import {
   CheckoutError,
   PAYMENT_METHODS,
+  TAX_COLUMNS,
+  orderTaxes,
   parseItems,
   parsePlaceOrder,
   runCheckout,
@@ -66,7 +68,7 @@ export async function getOrder(id: string) {
     .from('orders')
     .select(
       `id, order_number, status, payment_status, payment_method, customer_name, customer_email, customer_phone,
-       company, shipping_address, subtotal_cents, shipping_cents, tax_cents, total_cents, currency, notes,
+       company, shipping_address, subtotal_cents, shipping_cents, tax_cents, ${TAX_COLUMNS}, total_cents, currency, notes,
        created_at, paid_at, shipped_at, delivered_at, cancelled_at, customer_id,
        items:order_items(product_id, sku, name, options, unit_price_cents, quantity, line_total_cents)`,
     )
@@ -88,6 +90,7 @@ export async function getOrder(id: string) {
     subtotalCents: o.subtotal_cents,
     shippingCents: o.shipping_cents,
     taxCents: o.tax_cents,
+    ...orderTaxes(o),
     totalCents: o.total_cents,
     currency: o.currency,
     notes: o.notes ?? null,
@@ -170,6 +173,7 @@ const STAFF_MESSAGES: Record<string, (sku?: string) => string> = {
   UNAVAILABLE: () => 'One of the products isn’t active any more. Remove it, or set the product to Active first.',
   BAD_OPTIONS: (sku) => `Choose valid options for ${sku}.`,
   OUT_OF_STOCK: (sku) => `There isn’t enough stock of ${sku}.`,
+  BAD_REGION: () => 'Choose a province or territory for the shipping address.',
 };
 
 /** Re-throws checkout/validation problems as AdminErrors with staff wording. */
@@ -238,6 +242,9 @@ export async function updateOrderDetails(id: string, body: unknown): Promise<voi
   const { data, error } = await supabase.from('orders').update(row).eq('id', id).select('id');
   if (error) throw error;
   if (!data?.length) throw new AdminError(404, 'Order not found.');
+  // A new province can mean different taxes (only changes pending, unpaid orders; migration 008).
+  const { error: taxError } = await supabase.rpc('admin_recalc_order_tax', { p_id: id });
+  if (taxError) throw taxError;
 }
 
 /** Replaces the lines of a pending, unpaid order (stock returned and re-reserved, totals recalculated). */

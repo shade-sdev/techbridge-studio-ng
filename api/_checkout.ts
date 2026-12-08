@@ -1,4 +1,4 @@
-// Checkout: input validation + the `checkout()` database function (migration 003), which does all
+// Checkout: input validation + the `checkout()` database function (migrations 003, 008), which does all
 // pricing and stock checks server-side. Shapes mirror src/app/shared/models/checkout.models.ts.
 import { supabase } from './_supabase.js';
 import { SHIP_COUNTRY, parsePostalCode, parseProvince } from './_canada.js';
@@ -21,6 +21,39 @@ export interface PlaceOrderInput {
   items: CheckoutItem[];
 }
 
+/** Sales tax on an order or quote, in cents, by type (zero where a tax doesn't apply). */
+export interface TaxAmounts {
+  gstCents: number;
+  pstCents: number;
+  qstCents: number;
+  hstCents: number;
+}
+
+/** Percent rates that were applied, e.g. { gst: 5, pst: 0, qst: 9.975, hst: 0 }. */
+export interface TaxRates {
+  gst: number;
+  pst: number;
+  qst: number;
+  hst: number;
+}
+
+/** Order columns holding the tax breakdown (migration 008). */
+export const TAX_COLUMNS = 'gst_cents, pst_cents, qst_cents, hst_cents, tax_rates';
+
+/** Tax breakdown of an order row; taxRates is null on orders placed before tax by province. */
+export function orderTaxes(o: Record<string, unknown>): { taxes: TaxAmounts; taxRates: TaxRates | null } {
+  const r = o['tax_rates'] as Record<string, unknown> | null;
+  return {
+    taxes: {
+      gstCents: Number(o['gst_cents'] ?? 0),
+      pstCents: Number(o['pst_cents'] ?? 0),
+      qstCents: Number(o['qst_cents'] ?? 0),
+      hstCents: Number(o['hst_cents'] ?? 0),
+    },
+    taxRates: r ? { gst: Number(r['gst'] ?? 0), pst: Number(r['pst'] ?? 0), qst: Number(r['qst'] ?? 0), hst: Number(r['hst'] ?? 0) } : null,
+  };
+}
+
 export interface CheckoutResult {
   orderId: string | null;
   orderNumber: string | null;
@@ -29,6 +62,10 @@ export interface CheckoutResult {
   shippingCents: number;
   taxCents: number;
   totalCents: number;
+  /** Province the tax was worked out for; null on a quote before one is chosen (tax is then 0). */
+  taxRegion: string | null;
+  taxes: TaxAmounts;
+  taxRates: TaxRates | null;
   lines: {
     productId: string;
     sku: string;
@@ -134,6 +171,7 @@ const MESSAGES: Record<string, (sku?: string) => string> = {
   UNAVAILABLE: () => 'An item in your cart is no longer available.',
   BAD_OPTIONS: (sku) => `The options chosen for ${sku} are no longer offered. Remove it and add it again.`,
   OUT_OF_STOCK: (sku) => `There isn't enough stock of ${sku} for your order.`,
+  BAD_REGION: () => 'Choose the province or territory we ship to.',
 };
 
 /** Quote (place = false) or place (place = true) an order. Throws CheckoutError for shopper-facing problems. */
@@ -157,7 +195,7 @@ export async function getOrderForCustomer(id: string) {
     .from('orders')
     .select(
       `id, order_number, status, payment_status, payment_method, customer_name, customer_email,
-       shipping_address, subtotal_cents, shipping_cents, tax_cents, total_cents, currency, created_at,
+       shipping_address, subtotal_cents, shipping_cents, tax_cents, ${TAX_COLUMNS}, total_cents, currency, created_at,
        items:order_items(sku, name, options, unit_price_cents, quantity, line_total_cents)`,
     )
     .eq('id', id)
@@ -179,6 +217,7 @@ export async function getOrderForCustomer(id: string) {
     subtotalCents: o.subtotal_cents,
     shippingCents: o.shipping_cents,
     taxCents: o.tax_cents,
+    ...orderTaxes(o),
     totalCents: o.total_cents,
     currency: o.currency,
     createdAt: o.created_at,

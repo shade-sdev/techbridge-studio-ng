@@ -66,8 +66,8 @@
         <div class="flex justify-between text-on-surface-variant">
           <dt>Shipping</dt><dd class="tabular-nums">{{ o.shippingCents ? (o.shippingCents | money) : 'Free' }}</dd>
         </div>
-        @if (o.taxCents) {
-          <div class="flex justify-between text-on-surface-variant"><dt>Tax</dt><dd class="tabular-nums">{{ o.taxCents | money }}</dd></div>
+        @for (line of taxLines(o.taxes, o.taxRates, o.taxCents); track line.label) {
+          <div class="flex justify-between text-on-surface-variant"><dt>{{ line.label }}</dt><dd class="tabular-nums">{{ line.cents | money }}</dd></div>
         }
         <div class="flex items-baseline justify-between border-t border-outline-variant/50 pt-gutter-sm">
           <dt class="text-title-md text-heading">Total</dt>

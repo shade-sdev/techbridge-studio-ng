@@ -1,3 +1,4 @@
+import { taxLines } from '../../../shared/models/tax';
 import { Component, computed, inject, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
@@ -27,6 +28,8 @@ export class OrderConfirmation {
   });
 
   protected readonly paymentLabels = PAYMENT_METHOD_LABELS;
+  /** GST / PST / QST / HST rows with their rates (shared/models/tax.ts). */
+  protected readonly taxLines = taxLines;
 
   protected optionsText(options: { value: string }[]): string {
     return options.map((o) => o.value).join(' • ');

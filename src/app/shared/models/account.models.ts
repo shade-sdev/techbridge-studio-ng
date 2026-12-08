@@ -1,6 +1,7 @@
 /** Customer accounts — mirror api/_customers.ts and api/account.ts. */
 import { OrderStatus, PaymentStatus } from './admin.models';
 import { OrderOption, PaymentMethod, ShippingAddress } from './checkout.models';
+import { TaxAmounts, TaxRates } from './tax';
 
 export interface CustomerProfile {
   id: string;
@@ -54,6 +55,10 @@ export interface CustomerOrderDetail {
   subtotalCents: number;
   shippingCents: number;
   taxCents: number;
+  /** Each tax that applies (migration 008); zero amounts where it doesn't. */
+  taxes: TaxAmounts;
+  /** Rates applied; null on orders placed before tax by province. */
+  taxRates: TaxRates | null;
   totalCents: number;
   currency: string;
   notes: string | null;

@@ -30,6 +30,11 @@
         <app-status-pill [tone]="statusTones[o.status]">{{ statusLabels[o.status] }}</app-status-pill>
         <app-status-pill [tone]="paymentTones[o.paymentStatus]">{{ paymentLabels[o.paymentStatus] }}</app-status-pill>
       </div>
+      <app-receipt-button
+        [url]="'/api/admin/orders/' + o.id + '/receipt'"
+        [paid]="o.paymentStatus === 'paid' || o.paymentStatus === 'refunded'"
+        [orderNumber]="o.orderNumber"
+      />
       @if (auth.canEdit()) {
         <a
           [routerLink]="['/admin/orders', o.id, 'edit']"
@@ -95,8 +100,8 @@
           <dt class="text-on-surface-variant">Shipping</dt>
           <dd class="tabular-nums">{{ o.shippingCents ? (o.shippingCents | money) : 'Free' }}</dd>
         </div>
-        @if (o.taxCents) {
-          <div class="flex justify-between"><dt class="text-on-surface-variant">Tax</dt><dd class="tabular-nums">{{ o.taxCents | money }}</dd></div>
+        @for (line of taxLines(o.taxes, o.taxRates, o.taxCents); track line.label) {
+          <div class="flex justify-between"><dt class="text-on-surface-variant">{{ line.label }}</dt><dd class="tabular-nums">{{ line.cents | money }}</dd></div>
         }
         <div class="flex justify-between pt-gutter-xs text-title-lg text-heading">
           <dt>Total</dt><dd class="tabular-nums">{{ o.totalCents | money }}</dd>

@@ -1,5 +1,5 @@
 import { SkipLink } from '../../../shared/components/skip-link/skip-link';
-import { Component, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core';
+import { Component, Injector, afterNextRender, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { FormRoot, email, form, maxLength, pattern, required } from '@angular/forms/signals';
@@ -19,6 +19,7 @@ import { GlassBackdrop } from '../../../shared/components/glass-backdrop/glass-b
 import { ProductVisual } from '../../../shared/components/product-visual/product-visual';
 import { TextField } from '../../../shared/components/text-field/text-field';
 import { ProvinceField } from '../../../shared/components/province-field/province-field';
+import { taxLines } from '../../../shared/models/tax';
 import { POSTAL_CODE_RE, SHIP_COUNTRY, formatPostalCode } from '../../../shared/models/canada';
 import { CartDrawer } from '../cart-drawer/cart-drawer';
 
@@ -69,11 +70,24 @@ export class Checkout {
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
 
+  /** Province chosen for delivery — sales tax depends on it. */
+  private readonly region = computed(() => this.model().region);
+
   /** Live server quote — the totals shown here are the ones the order will be charged. */
   protected readonly quote = httpResource<CheckoutResult>(() =>
-    this.items().length ? { url: '/api/store/quote', method: 'POST', body: { items: this.items() } } : undefined,
+    this.items().length
+      ? { url: '/api/store/quote', method: 'POST', body: { items: this.items(), region: this.region() || null } }
+      : undefined,
   );
-  protected readonly totals = computed(() => (this.quote.hasValue() ? this.quote.value() : null));
+  /** Keeps the last totals on screen while a new quote (e.g. another province) loads. */
+  protected readonly totals = linkedSignal<CheckoutResult | undefined, CheckoutResult | null>({
+    source: () => (this.quote.hasValue() ? this.quote.value() : undefined),
+    computation: (next, previous) => next ?? (this.items().length ? (previous?.value ?? null) : null),
+  });
+  protected readonly taxLines = computed(() => {
+    const t = this.totals();
+    return t ? taxLines(t.taxes, t.taxRates, t.taxCents) : [];
+  });
   protected readonly quoteError = computed(() =>
     this.quote.error() ? apiMessage(this.quote.error(), "We couldn't price your cart. Try again.") : null,
   );

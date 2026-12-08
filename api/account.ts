@@ -9,10 +9,12 @@
 //   PUT    password          { currentPassword, newPassword }            → 204
 //   GET    orders                                                        → the customer's orders
 //   GET    orders/:id                                                    → one of them
+//   GET    orders/:id/receipt                                            → receipt / invoice PDF
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { bearer, hashPassword, signCustomerToken, verifyCustomerToken, verifyPassword } from './_auth.js';
 import { isUuid } from './_admin-products.js';
 import { isMissingSchema } from './_supabase.js';
+import { sendReceipt } from './_receipt-response.js';
 import {
   CustomerError,
   deleteCustomer,
@@ -35,7 +37,7 @@ const DUMMY_HASH = hashPassword('timing-equaliser');
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const pathParam = req.query['path'];
   const raw = Array.isArray(pathParam) ? pathParam.join('/') : (pathParam ?? '');
-  const [resource, id] = raw.split('/').filter(Boolean);
+  const [resource, id, sub] = raw.split('/').filter(Boolean);
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex');
 
@@ -52,7 +54,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       case 'password':
         return await handlePassword(req, res, customerId);
       case 'orders':
-        return await handleOrders(req, res, customerId, id);
+        return await handleOrders(req, res, customerId, id, sub);
       default:
         return res.status(404).json({ error: 'Not found' });
     }
@@ -139,10 +141,12 @@ async function requireCurrentPassword(customerId: string, given: unknown, field:
   }
 }
 
-async function handleOrders(req: VercelRequest, res: VercelResponse, customerId: string, id?: string) {
+async function handleOrders(req: VercelRequest, res: VercelResponse, customerId: string, id?: string, sub?: string) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   if (!id) return res.status(200).json(await listCustomerOrders(customerId));
   if (!isUuid(id)) return res.status(404).json({ error: 'Order not found' });
+  if (sub === 'receipt') return sendReceipt(res, id, customerId);
+  if (sub) return res.status(404).json({ error: 'Not found' });
   const order = await getCustomerOrder(customerId, id);
   return order ? res.status(200).json(order) : res.status(404).json({ error: 'Order not found' });
 }

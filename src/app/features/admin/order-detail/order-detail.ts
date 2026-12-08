@@ -1,3 +1,5 @@
+import { ReceiptButton } from '../../../shared/components/receipt-button/receipt-button';
+import { taxLines } from '../../../shared/models/tax';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
@@ -31,7 +33,7 @@ interface OrderAction {
 /** One order: items, customer, payment and fulfilment, with the next valid status changes (admins only). */
 @Component({
   selector: 'app-order-detail',
-  imports: [RouterLink, DatePipe, MoneyPipe, StatusPill, ConfirmDialog],
+  imports: [RouterLink, DatePipe, MoneyPipe, StatusPill, ConfirmDialog, ReceiptButton],
   templateUrl: './order-detail.html',
   host: { class: 'flex flex-col gap-gutter-lg' },
 })
@@ -48,6 +50,8 @@ export class OrderDetail {
   protected readonly statusLabels = ORDER_STATUS_LABELS;
   protected readonly statusTones = ORDER_STATUS_TONES;
   protected readonly paymentLabels = PAYMENT_STATUS_LABELS;
+  /** GST / PST / QST / HST rows with their rates (shared/models/tax.ts). */
+  protected readonly taxLines = taxLines;
   protected readonly paymentTones = PAYMENT_STATUS_TONES;
   protected readonly methodLabels = PAYMENT_METHOD_LABELS;
 

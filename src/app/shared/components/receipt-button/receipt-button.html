@@ -1,0 +1,10 @@
+<button
+  type="button"
+  (click)="download()"
+  [disabled]="busy()"
+  [attr.aria-busy]="busy()"
+  class="focus-ring inline-flex items-center gap-gutter-sm rounded-full border border-outline-variant px-gutter-md py-2 text-label-lg text-heading transition duration-state-change hover:bg-surface-container-low disabled:cursor-wait disabled:opacity-60"
+>
+  <span class="material-symbols-outlined text-title-md" aria-hidden="true">{{ busy() ? 'hourglass_top' : 'download' }}</span>
+  {{ busy() ? 'Preparing PDF…' : label() }}
+</button>

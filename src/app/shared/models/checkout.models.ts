@@ -1,3 +1,5 @@
+import { TaxAmounts, TaxRates } from './tax';
+
 /** Checkout + order shapes — mirror api/_checkout.ts. Money is integer cents. */
 
 export type PaymentMethod = 'bank_transfer' | 'cash_on_delivery';
@@ -19,12 +21,18 @@ export interface QuoteLine {
 
 /** Server-priced totals. `orderId`/`orderNumber` are null for a quote. */
 export interface CheckoutResult {
+  /** Province the tax was worked out for; null on a quote before one is chosen (tax is then 0). */
+  taxRegion: string | null;
   orderId: string | null;
   orderNumber: string | null;
   currency: string;
   subtotalCents: number;
   shippingCents: number;
   taxCents: number;
+  /** Each tax that applies (migration 008); zero amounts where it doesn't. */
+  taxes: TaxAmounts;
+  /** Rates applied; null on orders placed before tax by province. */
+  taxRates: TaxRates | null;
   totalCents: number;
   lines: QuoteLine[];
 }
@@ -68,6 +76,10 @@ export interface CustomerOrder {
   subtotalCents: number;
   shippingCents: number;
   taxCents: number;
+  /** Each tax that applies (migration 008); zero amounts where it doesn't. */
+  taxes: TaxAmounts;
+  /** Rates applied; null on orders placed before tax by province. */
+  taxRates: TaxRates | null;
   totalCents: number;
   currency: string;
   createdAt: string;
