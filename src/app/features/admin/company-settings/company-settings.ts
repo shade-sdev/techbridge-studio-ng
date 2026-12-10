@@ -1,12 +1,13 @@
 import { Component, Injector, afterNextRender, computed, inject, linkedSignal, signal } from '@angular/core';
 import { httpResource } from '@angular/common/http';
-import { FormRoot, email, form, maxLength, pattern, required } from '@angular/forms/signals';
+import { FormField, FormRoot, email, form, maxLength, pattern, required, validate } from '@angular/forms/signals';
 import { AdminApi, adminErrorMessage } from '../../../core/services/admin-api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
-import { CompanySettings as Settings } from '../../../shared/models/site.models';
+import { CompanySettings as Settings, OrderNumberSequence } from '../../../shared/models/site.models';
 import { TextField } from '../../../shared/components/text-field/text-field';
+import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 
 const EMPTY: Settings = {
   storeName: '',
@@ -22,10 +23,14 @@ const EMPTY: Settings = {
   privacyOfficerEmail: '',
 };
 
+interface OrderNumberForm {
+  nextNumber: string;
+}
+
 /** /admin/settings/company — business details shown on receipts, invoices and the storefront. */
 @Component({
   selector: 'app-company-settings',
-  imports: [FormRoot, TextField],
+  imports: [FormField, FormRoot, TextField, ConfirmDialog],
   templateUrl: './company-settings.html',
   host: {
     class: 'flex flex-col gap-gutter-lg',
@@ -40,6 +45,14 @@ export class CompanySettings implements HasUnsavedChanges {
 
   protected readonly readOnly = computed(() => !this.auth.canEdit());
   protected readonly settings = httpResource<Settings>(() => '/api/admin/settings');
+  protected readonly orderNumberSequence = httpResource<OrderNumberSequence>(() => '/api/admin/settings/order-number');
+  private readonly orderNumberModel = linkedSignal<OrderNumberForm>(() => ({
+    nextNumber: this.orderNumberSequence.hasValue() ? String(this.orderNumberSequence.value().nextNumber) : '',
+  }));
+  protected readonly orderNumberConfirmOpen = signal(false);
+  protected readonly orderNumberSaving = signal(false);
+  protected readonly orderNumberError = signal('');
+  private readonly requestedNextNumber = signal<number | null>(null);
 
   private readonly model = linkedSignal<Settings>(() => (this.settings.hasValue() ? { ...this.settings.value() } : { ...EMPTY }));
 
@@ -64,6 +77,28 @@ export class CompanySettings implements HasUnsavedChanges {
     { submission: { action: async (f) => this.save(f().value()) } },
   );
 
+  protected readonly orderNumberForm = form(
+    this.orderNumberModel,
+    (s) => {
+      required(s.nextNumber, { message: 'Enter the next order number' });
+      pattern(s.nextNumber, /^[1-9]\d{0,9}$/, { message: 'Enter a positive whole number' });
+      validate(s.nextNumber, (ctx) =>
+        Number(ctx.value()) > 2_147_483_647
+          ? { kind: 'range', message: 'The number must be 2,147,483,647 or lower' }
+          : undefined,
+      );
+    },
+    {
+      submission: {
+        action: async (f) => {
+          this.requestedNextNumber.set(Number(f().value().nextNumber));
+          this.orderNumberConfirmOpen.set(true);
+          return undefined;
+        },
+      },
+    },
+  );
+
   /** Live receipt-header preview, following unsaved edits. */
   protected readonly preview = computed(() => {
     const m = this.model();
@@ -79,16 +114,45 @@ export class CompanySettings implements HasUnsavedChanges {
   protected readonly serverError = signal('');
 
   hasUnsavedChanges(): boolean {
-    return !this.readOnly() && this.settingsForm().dirty();
+    return !this.readOnly() && (this.settingsForm().dirty() || this.orderNumberForm().dirty());
   }
 
   protected onBeforeUnload(event: BeforeUnloadEvent): void {
     if (this.hasUnsavedChanges()) event.preventDefault();
   }
 
+  protected readonly proposedOrderNumber = computed(() => {
+    const year = this.orderNumberSequence.hasValue() ? this.orderNumberSequence.value().year : '';
+    const next = this.requestedNextNumber();
+    return next === null ? '' : `BRN-18750-${year}-${String(next).padStart(4, '0')}`;
+  });
+
+  protected async setNextOrderNumber(): Promise<void> {
+    const next = this.requestedNextNumber();
+    if (next === null || this.readOnly() || this.orderNumberSaving()) return;
+    this.orderNumberSaving.set(true);
+    this.orderNumberError.set('');
+    try {
+      const sequence = await this.api.setNextOrderNumber(next);
+      this.orderNumberSequence.set(sequence);
+      this.orderNumberForm().reset();
+      this.toast.show(`Next order number set to BRN-18750-${sequence.year}-${String(sequence.nextNumber).padStart(4, '0')}.`, 'success');
+    } catch (err) {
+      this.orderNumberError.set(adminErrorMessage(err, "Couldn't update the order number counter. Please try again."));
+    } finally {
+      this.orderNumberSaving.set(false);
+      this.requestedNextNumber.set(null);
+    }
+  }
+
   /** On a blocked submit, move focus to the first field with an error (WCAG 3.3.1). */
   protected focusFirstInvalid(formEl: HTMLFormElement): void {
     if (!this.settingsForm().invalid()) return;
+    afterNextRender(() => formEl.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), { injector: this.injector });
+  }
+
+  protected focusOrderNumberInvalid(formEl: HTMLFormElement): void {
+    if (!this.orderNumberForm().invalid()) return;
     afterNextRender(() => formEl.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), { injector: this.injector });
   }
 

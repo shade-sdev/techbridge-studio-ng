@@ -161,4 +161,74 @@
       }
     </div>
   </form>
+
+  <section aria-labelledby="order-number-title" class="glass-panel flex flex-col gap-gutter-md rounded-lg p-gutter-lg">
+    <div class="flex flex-col gap-gutter-sm">
+      <h2 id="order-number-title" class="font-headline text-title-lg text-heading">Order number counter</h2>
+      <p class="text-body-sm text-on-surface-variant">
+        Set the next invoice, receipt and order number for the current year. Existing order numbers will not change.
+        The number must be higher than any already issued this year.
+      </p>
+    </div>
+
+    @if (orderNumberSequence.isLoading() && !orderNumberSequence.hasValue()) {
+      <p class="text-body-sm text-on-surface-variant" aria-busy="true">Loading current counter…</p>
+    } @else if (orderNumberSequence.error()) {
+      <div role="alert" class="flex flex-wrap items-center gap-gutter-md text-body-sm text-error">
+        <span>Couldn't load the current order number counter.</span>
+        <button type="button" (click)="orderNumberSequence.reload()" class="focus-ring rounded-sm underline">Retry</button>
+      </div>
+    } @else if (orderNumberSequence.hasValue()) {
+      <p class="text-body-md text-on-surface-variant">
+        Current next number:
+        <strong class="font-mono text-heading">BRN-18750-{{ orderNumberSequence.value().year }}-{{ orderNumberSequence.value().nextNumber.toString().padStart(4, '0') }}</strong>
+      </p>
+
+      @if (orderNumberError()) {
+        <p role="alert" class="text-body-sm text-error">{{ orderNumberError() }}</p>
+      }
+
+      @if (!readOnly()) {
+        <form
+          #orderNumberFormEl
+          [formRoot]="orderNumberForm"
+          (submit)="focusOrderNumberInvalid(orderNumberFormEl)"
+          novalidate
+          class="flex flex-col items-start gap-gutter-md sm:flex-row sm:items-end"
+        >
+          <div class="flex w-full max-w-xs flex-col gap-gutter-sm">
+            <label for="next-order-number" class="text-label-md text-heading">Next number for {{ orderNumberSequence.value().year }}</label>
+            <input
+              id="next-order-number"
+              type="text"
+              inputmode="numeric"
+              [formField]="orderNumberForm.nextNumber"
+              [attr.aria-invalid]="orderNumberForm.nextNumber().touched() && orderNumberForm.nextNumber().invalid()"
+              [attr.aria-describedby]="orderNumberForm.nextNumber().touched() && orderNumberForm.nextNumber().invalid() ? 'next-order-number-error' : null"
+              class="w-full rounded-md border border-outline-variant bg-surface-container-lowest/80 px-gutter-md py-3 font-mono text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none aria-invalid:border-error"
+            />
+            @if (orderNumberForm.nextNumber().touched() && orderNumberForm.nextNumber().invalid()) {
+              <span id="next-order-number-error" class="text-body-sm text-error">{{ orderNumberForm.nextNumber().errors()[0]?.message }}</span>
+            }
+          </div>
+          <button
+            type="submit"
+            [disabled]="orderNumberForm().submitting() || orderNumberSaving()"
+            class="focus-ring inline-flex items-center gap-gutter-sm rounded-full border border-outline-variant px-gutter-lg py-3 text-label-lg text-primary transition duration-state-change hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">restart_alt</span>
+            Set next number
+          </button>
+        </form>
+      }
+    }
+  </section>
+
+  <app-confirm-dialog
+    [(open)]="orderNumberConfirmOpen"
+    title="Change the order number counter?"
+    [message]="'The next number will be ' + proposedOrderNumber() + '. This only affects new orders; existing order numbers will not change.'"
+    confirmLabel="Set next number"
+    (confirmed)="setNextOrderNumber()"
+  />
 }

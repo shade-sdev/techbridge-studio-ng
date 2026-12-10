@@ -16,6 +16,13 @@ export interface CompanySettings {
   privacyOfficerEmail: string;
 }
 
+/** Current-year invoice/order numbering sequence, administered from Settings → Company. */
+export interface OrderNumberSequence {
+  year: number;
+  lastNumber: number;
+  nextNumber: number;
+}
+
 export interface PageInput {
   title: string;
   slug: string;

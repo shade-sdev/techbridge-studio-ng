@@ -29,8 +29,10 @@ import {
   editOrderItems,
   getOrder,
   getStats,
+  getOrderNumberSequence,
   listOrderableProducts,
   listOrders,
+  setNextOrderNumber,
   updateOrder,
   updateOrderDetails,
   type OrderStatus,
@@ -246,6 +248,14 @@ async function handleCustomers(req: VercelRequest, res: VercelResponse, id?: str
 // ── /api/admin/settings  (company details) ───────────────────────────────────
 
 async function handleSettings(req: VercelRequest, res: VercelResponse, id?: string) {
+  if (id === 'order-number') {
+    if (req.method === 'GET') return res.status(200).json(await getOrderNumberSequence());
+    if (req.method === 'PUT') {
+      const { nextNumber } = (req.body ?? {}) as { nextNumber?: unknown };
+      return res.status(200).json(await setNextOrderNumber(nextNumber));
+    }
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
   if (id) return res.status(404).json({ error: 'Not found' });
   if (req.method === 'GET') return res.status(200).json(await getCompanySettings());
   if (req.method === 'PUT') return res.status(200).json(await saveCompanySettings(parseCompanySettings(req.body)));

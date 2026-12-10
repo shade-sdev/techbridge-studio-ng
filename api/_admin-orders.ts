@@ -297,3 +297,37 @@ export async function listOrderableProducts() {
     options: (p.options ?? []) as { name: string; values: { label: string; priceDeltaCents: number }[] }[],
   }));
 }
+
+export interface OrderNumberSequence {
+  year: number;
+  lastNumber: number;
+  nextNumber: number;
+}
+
+function currentOrderNumberYear(): number {
+  return Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric' }).format(new Date()));
+}
+
+export async function getOrderNumberSequence(): Promise<OrderNumberSequence> {
+  const year = currentOrderNumberYear();
+  const { data, error } = await supabase.from('order_number_counters').select('last_value').eq('year', year).maybeSingle();
+  if (error) throw error;
+  const lastNumber = (data?.last_value as number | undefined) ?? 85;
+  return { year, lastNumber, nextNumber: lastNumber + 1 };
+}
+
+export async function setNextOrderNumber(value: unknown): Promise<OrderNumberSequence> {
+  if (!Number.isInteger(value) || (value as number) < 1 || (value as number) > 2_147_483_647) {
+    throw new AdminError(400, 'Enter a whole number between 1 and 2,147,483,647.', 'nextNumber');
+  }
+
+  const { data, error } = await supabase.rpc('set_next_order_number', { p_next: value });
+  if (error) {
+    if (error.message === 'ORDER_NUMBER_IN_USE') {
+      throw new AdminError(409, 'Choose a number higher than every order number already issued this year.', 'nextNumber');
+    }
+    throw error;
+  }
+  const result = data as OrderNumberSequence;
+  return { ...result, nextNumber: result.lastNumber + 1 };
+}

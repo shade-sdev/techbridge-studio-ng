@@ -16,7 +16,7 @@ import {
   AdminCustomerInput,
   StaffMember,
 } from '../../shared/models/admin.models';
-import { AdminPage, CompanySettings, PageInput } from '../../shared/models/site.models';
+import { AdminPage, CompanySettings, OrderNumberSequence, PageInput } from '../../shared/models/site.models';
 
 /** Backoffice writes. Reads use httpResource in the pages; these return promises for submit handlers. */
 @Service()
@@ -73,6 +73,10 @@ export class AdminApi {
 
   saveCompanySettings(input: CompanySettings): Promise<CompanySettings> {
     return firstValueFrom(this.http.put<CompanySettings>('/api/admin/settings', input));
+  }
+
+  setNextOrderNumber(nextNumber: number): Promise<OrderNumberSequence> {
+    return firstValueFrom(this.http.put<OrderNumberSequence>('/api/admin/settings/order-number', { nextNumber }));
   }
 
   createPage(input: PageInput): Promise<AdminPage> {
