@@ -120,10 +120,20 @@
       <section aria-labelledby="payment-title" class="glass-panel flex flex-col gap-gutter-sm rounded-xl p-gutter-lg">
         <h3 id="payment-title" class="font-headline text-title-lg text-heading">Payment</h3>
         <p class="flex items-center gap-gutter-sm text-body-md text-on-surface">
-          <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">{{ methodLabels[o.paymentMethod].icon }}</span>
+          @if (o.paymentMethod === 'interac_etransfer') {
+            <img ngSrc="/interac-mark.webp" width="24" height="24" alt="Interac" class="size-6 rounded-sm" />
+          } @else {
+            <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">{{ methodLabels[o.paymentMethod].icon }}</span>
+          }
           {{ methodLabels[o.paymentMethod].label }} · {{ paymentLabels[o.paymentStatus] }}
         </p>
-        @if (o.paymentMethod === 'bank_transfer' && o.paymentStatus === 'unpaid' && o.status !== 'cancelled') {
+        @if (o.paymentMethod === 'interac_etransfer' && o.paymentStatus === 'unpaid' && o.status !== 'cancelled') {
+          <p class="text-body-md text-on-surface-variant">
+            Send <strong class="text-heading tabular-nums">{{ o.totalCents | money }}</strong> by Interac e-Transfer to
+            <a href="mailto:sales@techbridgestudio.ca" class="focus-ring rounded-sm text-primary underline">sales@techbridgestudio.ca</a>.
+            Include order number <strong class="font-mono text-heading">{{ o.orderNumber }}</strong> in the message.
+          </p>
+        } @else if (o.paymentMethod === 'bank_transfer' && o.paymentStatus === 'unpaid' && o.status !== 'cancelled') {
           <p class="text-body-md text-on-surface-variant">
             Transfer <strong class="text-heading tabular-nums">{{ o.totalCents | money }}</strong> using
             <strong class="font-mono text-heading">{{ o.orderNumber }}</strong> as the reference.

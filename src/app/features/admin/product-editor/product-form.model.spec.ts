@@ -45,9 +45,15 @@ describe('product form model', () => {
     expect(input.categoryId).toBeNull();
   });
 
+  it('keeps an omitted price blank in the admin input and storefront preview', () => {
+    const model = { ...emptyProductForm(), name: 'Quote only', sku: 'Q-1', stock: '1', lowStock: '0' };
+    expect(toProductInput(model).priceCents).toBeNull();
+    expect(toPreview(model, null).priceCents).toBeNull();
+  });
+
   it('builds a safe preview from half-typed values', () => {
     const p = toPreview({ ...emptyProductForm(), price: '12.', stock: 'x' }, null);
-    expect(p.priceCents).toBe(0);
+    expect(p.priceCents).toBeNull();
     expect(p.stock).toBe(0);
     expect(p.name).toBe('Product name');
   });

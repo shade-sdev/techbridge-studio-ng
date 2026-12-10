@@ -52,7 +52,7 @@ export class ProductDetail {
 
   protected readonly price = computed(() => {
     const p = this.product();
-    return p ? priceWithOptions(p, this.selection()) : 0;
+    return p && p.priceCents !== null ? priceWithOptions(p, this.selection()) : null;
   });
   protected readonly soldOut = computed(() => (this.product()?.stock ?? 0) <= 0);
 
@@ -81,9 +81,9 @@ export class ProductDetail {
   }
 
   /** Price of a value relative to the current selection — shown next to each configuration. */
-  protected priceIf(optionName: string, value: string): number {
+  protected priceIf(optionName: string, value: string): number | null {
     const p = this.product();
-    if (!p) return 0;
+    if (!p || p.priceCents === null) return null;
     const sel = this.selection().map((s) => (s.name === optionName ? { ...s, value } : s));
     return priceWithOptions(p, sel);
   }
@@ -91,7 +91,9 @@ export class ProductDetail {
   protected addToCart(): void {
     const p = this.product();
     if (!p) return;
-    if (this.cart.add(p, this.price(), this.selection())) {
+    const price = this.price();
+    if (price === null) return;
+    if (this.cart.add(p, price, this.selection())) {
       this.cart.openDrawer();
     } else {
       this.toast.show(`No more ${p.name} in stock.`, 'info');

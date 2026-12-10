@@ -284,6 +284,7 @@ export async function listOrderableProducts() {
     .from('products')
     .select('id, sku, name, price_cents, stock, options')
     .eq('status', 'active')
+    .not('price_cents', 'is', null)
     .order('name')
     .limit(1000);
   if (error) throw error;

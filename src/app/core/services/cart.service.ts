@@ -119,7 +119,11 @@ export function defaultSelection(product: Pick<ProductDetail, 'options'>): Selec
 }
 
 /** Base price + the chosen values' deltas. */
-export function priceWithOptions(product: Pick<ProductDetail, 'priceCents' | 'options'>, chosen: SelectedOption[]): number {
+export function priceWithOptions(
+  product: Pick<ProductDetail, 'priceCents' | 'options'>,
+  chosen: SelectedOption[],
+): number | null {
+  if (product.priceCents === null) return null;
   return chosen.reduce((total, sel) => {
     const opt = product.options.find((o) => o.name === sel.name);
     return total + (opt?.values.find((v) => v.label === sel.value)?.priceDeltaCents ?? 0);

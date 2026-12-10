@@ -104,7 +104,10 @@ export class OrderEditor implements HasUnsavedChanges {
     { submission: { action: async (f) => this.save(f().value()) } },
   );
 
-  protected readonly paymentOptions = Object.entries(PAYMENT_METHOD_LABELS) as [PaymentMethod, { label: string }][];
+  protected readonly paymentOptions = computed(() => {
+    const methods = Object.entries(PAYMENT_METHOD_LABELS) as [PaymentMethod, { label: string }][];
+    return this.isNew() ? methods.filter(([method]) => method === 'interac_etransfer') : methods;
+  });
   protected readonly maxLines = MAX_LINES;
 
   /** Per-line product, option choices and prices for the template. */

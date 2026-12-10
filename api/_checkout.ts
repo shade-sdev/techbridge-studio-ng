@@ -3,8 +3,10 @@
 import { supabase } from './_supabase.js';
 import { SHIP_COUNTRY, parsePostalCode, parseProvince } from './_canada.js';
 
-export type PaymentMethod = 'bank_transfer' | 'cash_on_delivery';
-export const PAYMENT_METHODS: readonly PaymentMethod[] = ['bank_transfer', 'cash_on_delivery'];
+export type PaymentMethod = 'interac_etransfer' | 'bank_transfer' | 'cash_on_delivery';
+export type CheckoutPaymentMethod = 'interac_etransfer';
+export const PAYMENT_METHODS: readonly PaymentMethod[] = ['interac_etransfer', 'bank_transfer', 'cash_on_delivery'];
+export const CHECKOUT_PAYMENT_METHODS: readonly CheckoutPaymentMethod[] = ['interac_etransfer'];
 
 export interface CheckoutItem {
   productId: string;
@@ -14,7 +16,7 @@ export interface CheckoutItem {
 
 export interface PlaceOrderInput {
   idempotencyKey: string;
-  paymentMethod: PaymentMethod;
+  paymentMethod: CheckoutPaymentMethod;
   notes: string;
   customer: { name: string; email: string; phone: string; company: string };
   shippingAddress: { line1: string; line2: string; city: string; region: string; postalCode: string; country: string };
@@ -129,7 +131,7 @@ export function parsePlaceOrder(body: unknown): PlaceOrderInput {
   const a = (b['shippingAddress'] ?? {}) as Record<string, unknown>;
 
   if (!isUuid(b['idempotencyKey'])) throw new CheckoutError(400, 'INVALID', 'Missing checkout session. Refresh and try again.');
-  if (!PAYMENT_METHODS.includes(b['paymentMethod'] as PaymentMethod)) {
+  if (!CHECKOUT_PAYMENT_METHODS.includes(b['paymentMethod'] as CheckoutPaymentMethod)) {
     throw new CheckoutError(400, 'INVALID', 'Choose a payment method.');
   }
   const email = text(c['email'], 'Email', { required: true, max: 254 });
@@ -142,7 +144,7 @@ export function parsePlaceOrder(body: unknown): PlaceOrderInput {
 
   return {
     idempotencyKey: b['idempotencyKey'] as string,
-    paymentMethod: b['paymentMethod'] as PaymentMethod,
+    paymentMethod: b['paymentMethod'] as CheckoutPaymentMethod,
     notes: text(b['notes'], 'Delivery notes', { max: 1000 }),
     customer: {
       name: text(c['name'], 'Full name', { required: true, max: 120 }),
@@ -175,7 +177,24 @@ const MESSAGES: Record<string, (sku?: string) => string> = {
 };
 
 /** Quote (place = false) or place (place = true) an order. Throws CheckoutError for shopper-facing problems. */
-export async function runCheckout(payload: object, place: boolean): Promise<CheckoutResult> {
+export async function runCheckout(
+  payload: PlaceOrderInput | { items: CheckoutItem[]; region?: string },
+  place: boolean,
+): Promise<CheckoutResult> {
+  const productIds = [...new Set(payload.items.map((item) => item.productId))];
+  const { data: products, error: productError } = await supabase
+    .from('products')
+    .select('id, price_cents')
+    .in('id', productIds);
+  if (productError) throw productError;
+  if ((products ?? []).some((product) => product.price_cents === null)) {
+    throw new CheckoutError(
+      400,
+      'INQUIRY_REQUIRED',
+      'An item in your cart needs a quote. Contact sales@techbridgestudio.ca for assistance.',
+    );
+  }
+
   const { data, error } = await supabase.rpc('checkout', { p_payload: payload, p_place: place });
   if (error) {
     // Raised by the function as 'CODE' or 'CODE:SKU'

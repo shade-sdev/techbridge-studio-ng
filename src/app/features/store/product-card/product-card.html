@@ -44,19 +44,29 @@
 
   <footer class="flex items-center justify-between gap-gutter-sm border-t border-outline-variant/40 pt-gutter-sm">
     <span class="flex items-baseline gap-gutter-sm">
-      <span class="font-headline text-title-lg text-heading tabular-nums">
-        @if (p.hasOptions) {
-          <span class="text-body-sm text-on-surface-variant">From </span>
+      @if (p.priceCents === null) {
+        <span class="text-label-md text-heading">Contact sales team to inquire</span>
+      } @else {
+        <span class="font-headline text-title-lg text-heading tabular-nums">
+          @if (p.hasOptions) {
+            <span class="text-body-sm text-on-surface-variant">From </span>
+          }
+          {{ p.priceCents | money }}
+        </span>
+        @if (p.compareAtCents && p.compareAtCents > p.priceCents) {
+          <s class="text-body-sm text-on-surface-variant tabular-nums"><span class="sr-only">Was </span>{{ p.compareAtCents | money }}</s>
         }
-        {{ p.priceCents | money }}
-      </span>
-      @if (p.compareAtCents && p.compareAtCents > p.priceCents) {
-        <s class="text-body-sm text-on-surface-variant tabular-nums"><span class="sr-only">Was </span>{{ p.compareAtCents | money }}</s>
       }
     </span>
 
     <!-- z-10 lifts the action above the card-wide link overlay -->
-    @if (p.hasOptions) {
+    @if (p.priceCents === null) {
+      <a
+        href="mailto:sales@techbridgestudio.ca"
+        class="focus-ring relative z-10 inline-flex items-center rounded-full border border-outline-variant bg-surface-container-lowest/80 px-gutter-md py-2 text-label-md text-heading transition duration-state-change hover:bg-surface-container-low"
+        >sales@techbridgestudio.ca<span class="sr-only"> — contact sales about {{ p.name }}</span></a
+      >
+    } @else if (p.hasOptions) {
       <a
         [routerLink]="['/products', p.slug]"
         class="focus-ring relative z-10 inline-flex items-center rounded-full border border-outline-variant bg-surface-container-lowest/80 px-gutter-md py-2 text-label-md text-heading transition duration-state-change hover:bg-surface-container-low"

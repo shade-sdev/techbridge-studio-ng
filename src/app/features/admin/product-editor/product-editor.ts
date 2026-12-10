@@ -91,13 +91,14 @@ export class ProductEditor implements HasUnsavedChanges {
       maxLength(p.tagline, 200, { message: 'Keep the summary under 200 characters' });
       maxLength(p.description, 5000, { message: 'Keep the description under 5,000 characters' });
 
-      required(p.price, { message: 'Enter a price' });
       pattern(p.price, MONEY_RE, { message: 'Enter an amount like 129 or 129.50' });
       pattern(p.compareAt, MONEY_RE, { message: 'Enter an amount like 149 or 149.50' });
       validate(p.compareAt, (ctx) => {
         const compareAt = ctx.value().trim();
         const price = ctx.valueOf(p.price).trim();
-        return compareAt && MONEY_RE.test(compareAt) && MONEY_RE.test(price) && toCents(compareAt) <= toCents(price)
+        if (!compareAt || !MONEY_RE.test(compareAt)) return undefined;
+        if (!price) return { kind: 'compareAt', message: 'Enter a price before setting a compare-at price' };
+        return MONEY_RE.test(price) && toCents(compareAt) <= toCents(price)
           ? { kind: 'compareAt', message: 'Must be higher than the price' }
           : undefined;
       });

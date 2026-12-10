@@ -105,7 +105,7 @@ export async function getReceiptBusiness(): Promise<ReceiptBusiness> {
   };
 }
 
-/** e.g. TechBridge-receipt-BRN-1875-2026-0012.pdf */
+/** e.g. TechBridge-receipt-BRN-18750-2026-0086.pdf */
 export function receiptFileName(o: ReceiptOrder): string {
   return `TechBridge-${isPaid(o) ? 'receipt' : 'invoice'}-${o.orderNumber.replace(/[^A-Za-z0-9-]/g, '')}.pdf`;
 }
@@ -114,7 +114,11 @@ const isPaid = (o: ReceiptOrder) => o.paymentStatus === 'paid' || o.paymentStatu
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
-const PAYMENT_LABELS: Record<string, string> = { bank_transfer: 'Bank transfer', cash_on_delivery: 'Cash on delivery' };
+const PAYMENT_LABELS: Record<string, string> = {
+  interac_etransfer: 'Interac e-Transfer',
+  bank_transfer: 'Bank transfer',
+  cash_on_delivery: 'Cash on delivery',
+};
 const PROVINCES: Record<string, string> = {
   AB: 'Alberta', BC: 'British Columbia', MB: 'Manitoba', NB: 'New Brunswick', NL: 'Newfoundland and Labrador',
   NS: 'Nova Scotia', NT: 'Northwest Territories', NU: 'Nunavut', ON: 'Ontario', PE: 'Prince Edward Island',
@@ -299,7 +303,7 @@ export async function buildReceiptPdf(o: ReceiptOrder, biz: ReceiptBusiness): Pr
   textCenter(kind.toUpperCase(), titleCenter, titleTop, 22, bold);
   textCenter(`${kind} #: ${o.orderNumber}`, titleCenter, titleTop - 26, 17, bold);
   textCenter(`Date: ${shopDateTime(o.createdAt)}`, titleCenter, titleTop - 50, 15, bold);
-  // BRN-1875-YYYY-XXXX is 18 characters, so the barcode gets as much width as the title allows
+  // BRN-18750-YYYY-XXXX is 19 characters, so the barcode gets as much width as the title allows
   // (the title line ends near x≈390) to keep its narrowest bar around 0.23 mm for scanners.
   const barcodeX = 404;
   drawBarcode(page, o.orderNumber, barcodeX, titleTop - 22, RIGHT - barcodeX, 34);
@@ -424,9 +428,22 @@ export async function buildReceiptPdf(o: ReceiptOrder, biz: ReceiptBusiness): Pr
   text(paid ? 'TOTAL' : 'AMOUNT DUE', TL, ty, 15, bold);
   textRight(money(o.totalCents), RIGHT - 6, ty, 15, bold);
 
-  // ── How to pay (unpaid bank transfers) + footer ──
+  // ── How to pay + footer ──
   ty -= 34;
-  if (!paid && o.paymentMethod === 'bank_transfer' && biz.paymentInstructions && o.status !== 'cancelled') {
+  if (!paid && o.paymentMethod === 'interac_etransfer' && o.status !== 'cancelled') {
+    text('How to pay', M + 6, ty, 10, bold);
+    ty -= 14;
+    for (const l of [
+      'Send an Interac e-Transfer to sales@techbridgestudio.ca.',
+      `Use ${o.orderNumber} as the payment reference.`,
+    ]) {
+      for (const w of wrap(l, regular, 9.5, RIGHT - M - 12)) {
+        if (ty < M + 30) break;
+        text(w, M + 6, ty, 9.5);
+        ty -= 12;
+      }
+    }
+  } else if (!paid && o.paymentMethod === 'bank_transfer' && biz.paymentInstructions && o.status !== 'cancelled') {
     text('How to pay', M + 6, ty, 10, bold);
     ty -= 14;
     for (const l of [...biz.paymentInstructions.split('\n'), `Use ${o.orderNumber} as the payment reference.`]) {

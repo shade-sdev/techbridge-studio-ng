@@ -1,6 +1,6 @@
 import { taxLines } from '../../../shared/models/tax';
 import { Component, computed, input } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgOptimizedImage } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { CUSTOMER_STATUS, CustomerOrderDetail } from '../../../shared/models/account.models';
@@ -22,7 +22,7 @@ const PROGRESS: OrderStatus[] = ['pending', 'processing', 'shipped', 'delivered'
 /** /account/orders/:id — one of the shopper's orders, with where it is now. */
 @Component({
   selector: 'app-account-order',
-  imports: [RouterLink, DatePipe, MoneyPipe, StatusPill, ReceiptButton],
+  imports: [RouterLink, DatePipe, MoneyPipe, StatusPill, ReceiptButton, NgOptimizedImage],
   templateUrl: './account-order.html',
   host: { class: 'flex flex-col gap-gutter-lg' },
 })

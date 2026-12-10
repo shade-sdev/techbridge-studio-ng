@@ -21,7 +21,7 @@ export interface ProductSummary {
   sku: string;
   name: string;
   tagline: string;
-  priceCents: number;
+  priceCents: number | null;
   compareAtCents: number | null;
   stock: number;
   lowStockThreshold: number;
@@ -89,7 +89,7 @@ function transformSummary(row: Row): ProductSummary {
     sku: row['sku'] as string,
     name: row['name'] as string,
     tagline: (row['tagline'] as string) ?? '',
-    priceCents: row['price_cents'] as number,
+    priceCents: (row['price_cents'] as number | null) ?? null,
     compareAtCents: (row['compare_at_cents'] as number | null) ?? null,
     stock: row['stock'] as number,
     lowStockThreshold: row['low_stock_threshold'] as number,
@@ -139,10 +139,10 @@ export async function listProducts(query: ProductQuery): Promise<ProductSummary[
 
   switch (query.sort ?? 'featured') {
     case 'price-asc':
-      req = req.order('price_cents', { ascending: true });
+      req = req.order('price_cents', { ascending: true, nullsFirst: false });
       break;
     case 'price-desc':
-      req = req.order('price_cents', { ascending: false });
+      req = req.order('price_cents', { ascending: false, nullsFirst: false });
       break;
     case 'newest':
       req = req.order('created_at', { ascending: false });

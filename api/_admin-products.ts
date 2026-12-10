@@ -29,7 +29,7 @@ export interface AdminProductRow {
   slug: string;
   name: string;
   status: ProductStatus;
-  priceCents: number;
+  priceCents: number | null;
   stock: number;
   lowStockThreshold: number;
   isFeatured: boolean;
@@ -46,7 +46,7 @@ export interface AdminProduct {
   tagline: string;
   description: string;
   categoryId: string | null;
-  priceCents: number;
+  priceCents: number | null;
   compareAtCents: number | null;
   stock: number;
   lowStockThreshold: number;
@@ -107,7 +107,7 @@ export async function listAdminProducts(q: {
       slug: r['slug'] as string,
       name: r['name'] as string,
       status: r['status'] as ProductStatus,
-      priceCents: r['price_cents'] as number,
+      priceCents: (r['price_cents'] as number | null) ?? null,
       stock: r['stock'] as number,
       lowStockThreshold: r['low_stock_threshold'] as number,
       isFeatured: r['is_featured'] as boolean,
@@ -144,7 +144,7 @@ export async function getAdminProduct(id: string): Promise<AdminProduct | null> 
     tagline: r.tagline ?? '',
     description: r.description ?? '',
     categoryId: r.category_id ?? null,
-    priceCents: r.price_cents,
+    priceCents: r.price_cents ?? null,
     compareAtCents: r.compare_at_cents ?? null,
     stock: r.stock,
     lowStockThreshold: r.low_stock_threshold,
@@ -212,10 +212,16 @@ export function parseProductInput(body: unknown): ProductInput {
   const categoryId = b['categoryId'] == null || b['categoryId'] === '' ? null : b['categoryId'];
   if (categoryId !== null && !isUuid(categoryId)) throw new AdminError(400, 'Category is invalid.', 'categoryId');
 
-  const priceCents = int(b['priceCents'], 'priceCents', 'Price', 0, MAX_CENTS);
+  const priceCents =
+    b['priceCents'] == null || b['priceCents'] === ''
+      ? null
+      : int(b['priceCents'], 'priceCents', 'Price', 0, MAX_CENTS);
   const compareAtCents =
     b['compareAtCents'] == null ? null : int(b['compareAtCents'], 'compareAtCents', 'Compare-at price', 0, MAX_CENTS);
-  if (compareAtCents !== null && compareAtCents <= priceCents) {
+  if (compareAtCents !== null && priceCents === null) {
+    throw new AdminError(400, 'Enter a price before setting a compare-at price.', 'compareAtCents');
+  }
+  if (compareAtCents !== null && priceCents !== null && compareAtCents <= priceCents) {
     throw new AdminError(400, 'Compare-at price must be higher than the price.', 'compareAtCents');
   }
 

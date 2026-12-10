@@ -45,6 +45,11 @@ describe('productSeo', () => {
     });
   });
 
+  it('omits offer data when the product requires a sales inquiry', () => {
+    const [item] = productSeo({ ...product, priceCents: null }, ORIGIN).jsonLd as Record<string, unknown>[];
+    expect(item['offers']).toBeUndefined();
+  });
+
   it('includes the category in the breadcrumb trail', () => {
     const [, crumbs] = productSeo(product, ORIGIN).jsonLd as { itemListElement: { name: string; position: number }[] }[];
     expect(crumbs.itemListElement.map((c) => c.name)).toEqual(['Catalogue', 'Power', 'Bench PSU </script>']);

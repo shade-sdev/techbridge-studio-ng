@@ -38,14 +38,18 @@ export function productSeo(p: ProductDetail, origin: string): PageSeo {
         description: (p.description || p.tagline || p.name).trim(),
         ...(images.length ? { image: images } : {}),
         ...(p.category ? { category: p.category.name } : {}),
-        offers: {
-          '@type': 'Offer',
-          url,
-          price: (p.priceCents / 100).toFixed(2),
-          priceCurrency: STORE_CURRENCY,
-          availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-          itemCondition: 'https://schema.org/NewCondition',
-        },
+        ...(p.priceCents === null
+          ? {}
+          : {
+              offers: {
+                '@type': 'Offer',
+                url,
+                price: (p.priceCents / 100).toFixed(2),
+                priceCurrency: STORE_CURRENCY,
+                availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+                itemCondition: 'https://schema.org/NewCondition',
+              },
+            }),
       },
       {
         '@context': 'https://schema.org',

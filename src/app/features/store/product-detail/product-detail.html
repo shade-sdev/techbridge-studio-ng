@@ -86,9 +86,13 @@
         <h1 class="font-headline text-headline-md text-balance text-heading sm:text-headline-lg">{{ p.name }}</h1>
 
         <div class="flex flex-wrap items-baseline gap-gutter-md">
-          <span class="font-headline text-headline-md text-heading tabular-nums" aria-live="polite">{{ price() | money }}</span>
-          @if (p.compareAtCents && p.compareAtCents > p.priceCents) {
-            <s class="text-body-md text-on-surface-variant tabular-nums">Was {{ p.compareAtCents | money }}</s>
+          @if (p.priceCents === null) {
+            <span class="font-headline text-title-lg text-heading">Contact sales team to inquire</span>
+          } @else {
+            <span class="font-headline text-headline-md text-heading tabular-nums" aria-live="polite">{{ price() | money }}</span>
+            @if (p.compareAtCents && p.compareAtCents > p.priceCents) {
+              <s class="text-body-md text-on-surface-variant tabular-nums">Was {{ p.compareAtCents | money }}</s>
+            }
           }
         </div>
 
@@ -100,7 +104,7 @@
       @for (option of p.options; track option.name) {
         <fieldset class="flex flex-col gap-gutter-sm">
           <legend class="mb-gutter-sm text-label-md text-heading">{{ option.name }}</legend>
-          @let showPrices = option.values.some(v => v.priceDeltaCents !== 0);
+          @let showPrices = p.priceCents !== null && option.values.some(v => v.priceDeltaCents !== 0);
           <div [class]="showPrices ? 'flex flex-col gap-gutter-sm' : 'grid grid-cols-2 gap-gutter-sm'">
             @for (value of option.values; track value.label) {
               <button
@@ -138,18 +142,26 @@
   </div>
 
   <ng-template #addButton>
-    <button
-      type="button"
-      (click)="addToCart()"
-      [disabled]="soldOut()"
-      class="focus-ring w-full rounded-full bg-primary py-3.5 text-label-lg text-on-primary transition duration-state-change hover:bg-primary/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant"
-    >
-      @if (soldOut()) {
-        Out of stock
-      } @else {
-        Add to Cart — <span class="tabular-nums">{{ price() | money }}</span>
-      }
-    </button>
+    @if (p.priceCents === null) {
+      <a
+        href="mailto:sales@techbridgestudio.ca"
+        class="focus-ring block w-full rounded-full bg-primary py-3.5 text-center text-label-lg text-on-primary transition duration-state-change hover:bg-primary/90"
+        >Email sales@techbridgestudio.ca<span class="sr-only"> to inquire about {{ p.name }}</span></a
+      >
+    } @else {
+      <button
+        type="button"
+        (click)="addToCart()"
+        [disabled]="soldOut()"
+        class="focus-ring w-full rounded-full bg-primary py-3.5 text-label-lg text-on-primary transition duration-state-change hover:bg-primary/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-surface-container-high disabled:text-on-surface-variant"
+      >
+        @if (soldOut()) {
+          Out of stock
+        } @else {
+          Add to Cart — <span class="tabular-nums">{{ price() | money }}</span>
+        }
+      </button>
+    }
   </ng-template>
 
   @if (p.specs.length) {

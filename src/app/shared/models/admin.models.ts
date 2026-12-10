@@ -27,7 +27,7 @@ export interface AdminProductRow {
   slug: string;
   name: string;
   status: ProductStatus;
-  priceCents: number;
+  priceCents: number | null;
   stock: number;
   lowStockThreshold: number;
   isFeatured: boolean;
@@ -43,7 +43,7 @@ export interface AdminProductInput {
   tagline: string;
   description: string;
   categoryId: string | null;
-  priceCents: number;
+  priceCents: number | null;
   compareAtCents: number | null;
   stock: number;
   lowStockThreshold: number;

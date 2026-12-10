@@ -252,7 +252,7 @@
             [formField]="orderForm.paymentMethod"
             class="w-full rounded-md border border-outline-variant bg-surface-container-lowest/80 px-gutter-md py-3 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none disabled:opacity-70"
           >
-            @for (m of paymentOptions; track m[0]) {
+            @for (m of paymentOptions(); track m[0]) {
               <option [value]="m[0]">{{ m[1].label }}</option>
             }
           </select>

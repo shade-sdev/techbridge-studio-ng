@@ -23,10 +23,20 @@
     <!-- Payment -->
     <div class="glass-panel flex flex-col gap-gutter-md rounded-xl p-gutter-lg sm:p-gutter-xl">
       <h2 class="flex items-center gap-gutter-sm font-headline text-headline-sm text-heading">
-        <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">{{ paymentLabels[o.paymentMethod].icon }}</span>
+        @if (o.paymentMethod === 'interac_etransfer') {
+          <img ngSrc="/interac-mark.webp" width="32" height="32" alt="Interac" class="size-8 rounded-sm" />
+        } @else {
+          <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">{{ paymentLabels[o.paymentMethod].icon }}</span>
+        }
         {{ paymentLabels[o.paymentMethod].label }}
       </h2>
-      @if (o.paymentMethod === 'bank_transfer' && o.paymentStatus === 'unpaid') {
+      @if (o.paymentMethod === 'interac_etransfer' && o.paymentStatus === 'unpaid') {
+        <p class="text-body-md text-on-surface-variant">
+          Send <strong class="text-heading tabular-nums">{{ o.totalCents | money }}</strong> by Interac e-Transfer to
+          <a href="mailto:sales@techbridgestudio.ca" class="focus-ring rounded-sm text-primary underline">sales@techbridgestudio.ca</a>.
+          Include order number <strong class="font-mono text-heading">{{ o.orderNumber }}</strong> in the message. We’ll process your order once payment arrives.
+        </p>
+      } @else if (o.paymentMethod === 'bank_transfer' && o.paymentStatus === 'unpaid') {
         <p class="text-body-md text-on-surface-variant">
           Transfer <strong class="text-heading tabular-nums">{{ o.totalCents | money }}</strong> and use
           <strong class="font-mono text-heading">{{ o.orderNumber }}</strong> as the payment reference. We'll ship once it clears.

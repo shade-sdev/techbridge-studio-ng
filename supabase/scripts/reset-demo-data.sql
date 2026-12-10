@@ -1,5 +1,5 @@
 -- ⚠ DESTRUCTIVE — development only. Never run against a live store.
--- Deletes every order, product, product image row and category, and restarts order numbers at BRN-1875-<year>-0001.
+-- Deletes every order, product, product image row and category, and restarts order numbers at BRN-18750-<year>-0086.
 -- Uploaded files in the product-images storage bucket are not removed.
 -- Afterwards run supabase/seed.sql to load the demo catalogue.
 

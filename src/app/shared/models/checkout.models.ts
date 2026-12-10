@@ -2,7 +2,9 @@ import { TaxAmounts, TaxRates } from './tax';
 
 /** Checkout + order shapes — mirror api/_checkout.ts. Money is integer cents. */
 
-export type PaymentMethod = 'bank_transfer' | 'cash_on_delivery';
+/** Legacy methods remain so older orders can still be displayed and edited. */
+export type PaymentMethod = 'interac_etransfer' | 'bank_transfer' | 'cash_on_delivery';
+export type CheckoutPaymentMethod = 'interac_etransfer';
 
 export interface OrderOption {
   name: string;
@@ -54,7 +56,7 @@ export interface ShippingAddress {
 
 export interface PlaceOrderRequest {
   idempotencyKey: string;
-  paymentMethod: PaymentMethod;
+  paymentMethod: CheckoutPaymentMethod;
   notes: string;
   customer: { name: string; email: string; phone: string; company: string };
   shippingAddress: ShippingAddress;
@@ -89,6 +91,11 @@ export interface CustomerOrder {
 }
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, { label: string; detail: string; icon: string }> = {
+  interac_etransfer: {
+    label: 'Interac e-Transfer',
+    detail: 'Send your e-Transfer to sales@techbridgestudio.ca after placing your order.',
+    icon: 'account_balance',
+  },
   bank_transfer: {
     label: 'Bank transfer',
     detail: 'Bank details appear on your confirmation. Your order ships once payment clears.',

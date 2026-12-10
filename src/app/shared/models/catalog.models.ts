@@ -38,7 +38,7 @@ export interface ProductSummary {
   sku: string;
   name: string;
   tagline: string;
-  priceCents: number;
+  priceCents: number | null;
   compareAtCents: number | null;
   stock: number;
   lowStockThreshold: number;

@@ -54,7 +54,7 @@ export function emptyOrderForm(): OrderFormModel {
     region: '',
     postalCode: '',
     country: SHIP_COUNTRY,
-    paymentMethod: 'bank_transfer',
+    paymentMethod: 'interac_etransfer',
     notes: '',
     items: [emptyLine()],
   };

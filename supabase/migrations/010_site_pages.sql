@@ -41,10 +41,9 @@ The person in charge of the protection of personal information at {{company.name
 
 ## What we collect
 
-- **When you order:** your name, email address, phone number, company (optional), shipping address and any delivery notes.
 - **When you create an account:** the same contact details, plus your password, which we store only in scrambled (hashed) form.
 - **Your orders:** the products, amounts, taxes, payment method and order status.
-- **What we don't collect:** we never receive or store your bank card details. Bank transfers and cash on delivery are handled outside this website.
+- **What we don't collect:** we never receive or store your bank card details. Interac e-Transfers are handled through your financial institution.
 
 ## Why we use it
 
@@ -97,8 +96,7 @@ When you place an order you receive an order number and a confirmation page. We 
 
 ## Payment
 
-- **Bank transfer:** your order ships once the payment is received. Use your order number as the payment reference.
-- **Cash on delivery:** pay the courier when your order arrives.
+- **Interac e-Transfer:** send payment to sales@techbridgestudio.ca after placing your order. Include your order number in the message. Your order ships once payment is received.
 
 ## Delivery
 
@@ -125,8 +123,7 @@ Shipping costs, if any, are shown at checkout before you place your order. Shipp
 
 ## When your order ships
 
-- Orders paid by bank transfer ship once the payment is received.
-- Cash-on-delivery orders ship once confirmed.
+- Orders paid by Interac e-Transfer ship once the payment is received.
 
 You can follow your order's status from the link on your confirmation page or, if you have an account, under **Account → Orders**.
 
@@ -147,7 +144,7 @@ If a product is defective or not what you ordered, contact us and we will repair
 
 ## Refunds
 
-Refunds are made with the same payment method, or by bank transfer for cash-on-delivery orders, within 15 days of us receiving the returned product. Taxes are refunded with the product.
+Refunds are made by Interac e-Transfer within 15 days of us receiving the returned product. Taxes are refunded with the product.
 
 ## Warranty
 

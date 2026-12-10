@@ -27,6 +27,7 @@ export class ProductCard {
 
   protected addToCart(): void {
     const p = this.product();
+    if (p.priceCents === null) return;
     if (this.cart.add(p, p.priceCents)) {
       this.cart.openDrawer();
     } else {

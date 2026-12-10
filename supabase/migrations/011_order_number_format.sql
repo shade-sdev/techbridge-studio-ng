@@ -1,8 +1,8 @@
--- 011 · Order / receipt / invoice numbers in the form BRN-1875-YYYY-XXXX
+-- 011 · Order / receipt / invoice numbers in the form BRN-18750-YYYY-XXXX
 --
---   BRN-1875  fixed prefix
+--   BRN-18750 fixed prefix
 --   YYYY      year the order was placed, in the shop's time zone (America/Toronto)
---   XXXX      running count within that year, zero-padded to 4 digits; starts again at 0001 each January
+--   XXXX      running count within that year, zero-padded to 4 digits; starts again at 0086 each January
 --             (a 10 000th order in one year becomes 10000 — the number grows rather than wrapping)
 --
 -- The counter is a row per year updated with a row lock, so two checkouts at the same moment
@@ -23,11 +23,11 @@ declare
   v_n    int;
 begin
   insert into order_number_counters as c (year, last_value)
-  values (v_year, 1)
+  values (v_year, 86)
   on conflict (year) do update set last_value = c.last_value + 1
   returning c.last_value into v_n;
 
-  return 'BRN-1875-' || v_year::text || '-' || lpad(v_n::text, greatest(4, length(v_n::text)), '0');
+  return 'BRN-18750-' || v_year::text || '-' || lpad(v_n::text, greatest(4, length(v_n::text)), '0');
 end;
 $$;
 

@@ -99,11 +99,11 @@
         <h2 class="font-headline text-title-lg text-heading" aria-hidden="true">Payment instructions</h2>
         <app-text-field
           [field]="settingsForm.paymentInstructions"
-          label="How to pay by bank transfer"
+          label="Bank-transfer instructions (legacy orders)"
           [required]="false"
           [multiline]="true"
           [rows]="4"
-          hint="Shown on the order confirmation and printed on unpaid invoices."
+          hint="Only used for older bank-transfer orders; new orders use Interac e-Transfer."
         />
       </fieldset>
 

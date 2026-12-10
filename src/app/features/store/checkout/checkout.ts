@@ -1,5 +1,6 @@
 import { SkipLink } from '../../../shared/components/skip-link/skip-link';
 import { Component, Injector, afterNextRender, computed, effect, inject, linkedSignal, signal } from '@angular/core';
+import { NgOptimizedImage } from '@angular/common';
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { FormRoot, email, form, maxLength, pattern, required } from '@angular/forms/signals';
@@ -9,8 +10,7 @@ import { CustomerAuthService } from '../../../core/services/customer-auth.servic
 import {
   CheckoutItem,
   CheckoutResult,
-  PAYMENT_METHOD_LABELS,
-  PaymentMethod,
+  CheckoutPaymentMethod,
   PlaceOrderRequest,
 } from '../../../shared/models/checkout.models';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
@@ -34,7 +34,7 @@ interface CheckoutModel {
   region: string;
   postalCode: string;
   country: string;
-  paymentMethod: PaymentMethod;
+  paymentMethod: CheckoutPaymentMethod;
   notes: string;
 }
 
@@ -46,7 +46,19 @@ function apiMessage(err: unknown, fallback: string): string {
 
 @Component({
   selector: 'app-checkout',
-  imports: [SkipLink, RouterLink, FormRoot, MoneyPipe, BrandMark, GlassBackdrop, ProductVisual, TextField, ProvinceField, CartDrawer],
+  imports: [
+    SkipLink,
+    RouterLink,
+    FormRoot,
+    MoneyPipe,
+    BrandMark,
+    GlassBackdrop,
+    ProductVisual,
+    TextField,
+    ProvinceField,
+    CartDrawer,
+    NgOptimizedImage,
+  ],
   templateUrl: './checkout.html',
 })
 export class Checkout {
@@ -55,11 +67,6 @@ export class Checkout {
   private readonly injector = inject(Injector);
   protected readonly cart = inject(CartService);
   protected readonly customer = inject(CustomerAuthService);
-
-  protected readonly paymentMethods = Object.entries(PAYMENT_METHOD_LABELS) as [
-    PaymentMethod,
-    (typeof PAYMENT_METHOD_LABELS)[PaymentMethod],
-  ][];
 
   /** One key per visit: a retried submit returns the order already placed instead of a duplicate. */
   private readonly idempotencyKey = crypto.randomUUID();
@@ -105,7 +112,7 @@ export class Checkout {
     region: '',
     postalCode: '',
     country: SHIP_COUNTRY,
-    paymentMethod: 'bank_transfer',
+    paymentMethod: 'interac_etransfer',
     notes: '',
   });
 
@@ -144,10 +151,6 @@ export class Checkout {
       const t = this.totals();
       if (t) this.cart.applyServerPrices(t.lines.map((l) => l.unitPriceCents));
     });
-  }
-
-  protected selectPayment(method: PaymentMethod): void {
-    this.checkoutForm.paymentMethod().value.set(method);
   }
 
   /** On a blocked submit, move focus to the first field with an error (WCAG 3.3.1). */

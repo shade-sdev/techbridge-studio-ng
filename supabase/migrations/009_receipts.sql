@@ -16,7 +16,7 @@ alter table store_settings
 
 update store_settings set
   business_address = coalesce(business_address, E'335 Rue Datura, Ile Perrot\nMontreal, Quebec J7V 7N1'),
-  business_email   = coalesce(business_email, 'studiotechbridge@gmail.com'),
+  business_email   = coalesce(business_email, 'sales@techbridgestudio.ca'),
   business_phone   = coalesce(business_phone, '780-700-6745'),
   business_website = coalesce(business_website, 'Techbridge.Studio')
 where id;

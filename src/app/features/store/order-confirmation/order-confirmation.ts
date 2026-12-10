@@ -1,6 +1,6 @@
 import { taxLines } from '../../../shared/models/tax';
 import { Component, computed, inject, input } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgOptimizedImage } from '@angular/common';
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { CustomerOrder, PAYMENT_METHOD_LABELS } from '../../../shared/models/checkout.models';
@@ -10,7 +10,7 @@ import { CustomerAuthService } from '../../../core/services/customer-auth.servic
 /** /orders/:id — the order's unguessable UUID is the access key (like a receipt link). */
 @Component({
   selector: 'app-order-confirmation',
-  imports: [RouterLink, DatePipe, MoneyPipe],
+  imports: [RouterLink, DatePipe, MoneyPipe, NgOptimizedImage],
   templateUrl: './order-confirmation.html',
   host: { class: 'flex flex-col' },
 })

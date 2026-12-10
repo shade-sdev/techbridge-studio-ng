@@ -157,7 +157,9 @@
             <td class="px-gutter-md py-3">
               <app-stock-badge [stock]="p.stock" [lowStockThreshold]="p.lowStockThreshold" [showCount]="true" />
             </td>
-            <td class="px-gutter-md py-3 text-right tabular-nums text-heading">{{ p.priceCents | money }}</td>
+            <td class="px-gutter-md py-3 text-right tabular-nums text-heading">
+              {{ p.priceCents === null ? 'Contact sales' : (p.priceCents | money) }}
+            </td>
             @if (auth.canEdit()) {
               <td class="px-gutter-lg py-3 text-right">
                 <button
@@ -195,7 +197,9 @@
           </div>
         </div>
         <div class="flex flex-col items-end gap-gutter-sm">
-          <span class="text-title-md text-heading tabular-nums">{{ p.priceCents | money }}</span>
+          <span class="text-title-md text-heading tabular-nums">
+            {{ p.priceCents === null ? 'Contact sales' : (p.priceCents | money) }}
+          </span>
           @if (auth.canEdit()) {
             <button
               type="button"
