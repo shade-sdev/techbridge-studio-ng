@@ -12,7 +12,7 @@ The Session parameters use the saved order's real line items and a return URL ba
 | Field | Current Value | What to Set |
 |-------|--------------|-------------|
 | `STRIPE_PUBLISHABLE_KEY` | `pk_test_replace_with_your_test_publishable_key` | Your Stripe test publishable key (`pk_test_...`); use `pk_live_...` only when switching to live mode. |
-| `STRIPE_SECRET_KEY` | `sk_test_replace_with_your_test_secret_key` | Your Stripe test secret key (`sk_test_...`); use `sk_live_...` only when switching to live mode. |
+| `STRIPE_SECRET_KEY` | `sk_test_replace_with_your_test_secret_key` | Your Stripe test secret key (`sk_test_...` or restricted `rk_test_...`); use the matching `sk_live_...` or `rk_live_...` key in live mode. |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_replace_with_your_webhook_signing_secret` | The signing secret for the configured Stripe webhook endpoint. For local testing, use the `whsec_...` value from Stripe CLI. |
 | `SITE_URL` | `http://localhost:4200` | Keep for local development; set your public HTTPS storefront origin in production. |
 
@@ -47,7 +47,7 @@ The previous hosted-mode parameters were removed:
 ## Setup and Next Steps
 
 1. Copy the Stripe values from `.env.example` into local `.env` or your deployment's server environment. `STRIPE_PUBLISHABLE_KEY` is safe to send to Stripe.js; never expose `STRIPE_SECRET_KEY` or `STRIPE_WEBHOOK_SECRET` to the browser.
-2. Keep `STRIPE_MODE=test` while validating. The backend checks that test/live key prefixes match the selected mode.
+2. Keep `STRIPE_MODE=test` while validating. The backend accepts standard (`sk_`) or restricted (`rk_`) secret keys and checks that the key mode matches `STRIPE_MODE`.
 3. Apply the Supabase migrations through [018_stripe_checkout.sql](supabase/migrations/018_stripe_checkout.sql). This adds the Checkout Session ID column and expiry/refund handling.
 4. Configure `/api/store/stripe-webhook` in Stripe Workbench to send `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, and `checkout.session.expired`. Locally, run `stripe listen --forward-to localhost:3001/api/store/stripe-webhook`.
 5. Test the embedded form in test mode with card `4242 4242 4242 4242`, any future expiry date, and any three-digit CVC. Use Stripe's other documented test cards to exercise authentication and declines.

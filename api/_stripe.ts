@@ -8,7 +8,7 @@ function stripe(): Stripe {
   const secret = process.env['STRIPE_SECRET_KEY']?.trim();
   const mode = process.env['STRIPE_MODE']?.trim() || 'test';
   if (mode !== 'test' && mode !== 'live') throw new Error('STRIPE_MODE must be "test" or "live".');
-  if (!secret || (mode === 'test' && !secret.startsWith('sk_test_')) || (mode === 'live' && !secret.startsWith('sk_live_'))) {
+  if (!secret || ![`sk_${mode}_`, `rk_${mode}_`].some((prefix) => secret.startsWith(prefix))) {
     throw new Error(`A Stripe ${mode}-mode secret key is required.`);
   }
   return (client ??= new Stripe(secret));
