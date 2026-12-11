@@ -132,6 +132,11 @@
         <div class="flex justify-between text-on-surface-variant">
           <dt>Shipping</dt><dd class="tabular-nums">{{ o.shippingCents ? (o.shippingCents | money) : 'Free' }}</dd>
         </div>
+        @if (o.stripeFeeCents > 0) {
+          <div class="flex justify-between text-on-surface-variant">
+            <dt>Stripe payment processing fee</dt><dd class="tabular-nums">{{ o.stripeFeeCents | money }}</dd>
+          </div>
+        }
         @for (line of taxLines(o.taxes, o.taxRates, o.taxCents); track line.label) {
           <div class="flex justify-between text-on-surface-variant"><dt>{{ line.label }}</dt><dd class="tabular-nums">{{ line.cents | money }}</dd></div>
         }

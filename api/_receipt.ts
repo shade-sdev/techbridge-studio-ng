@@ -1,7 +1,7 @@
 // Receipt / invoice PDF for an order, laid out like the shop's existing receipts:
 // logo + business header, title with number/date and a Code 128 barcode, bill-to box, item table
 // (line totals include their share of tax), PAID stamp, and Subtotal / Discount / Shipping /
-// GST / PST / QST / HST / TOTAL. Paid orders are a RECEIPT; unpaid ones an INVOICE.
+// Stripe fee / GST / PST / QST / HST / TOTAL. Paid orders are a RECEIPT; unpaid ones an INVOICE.
 import { PDFDocument, PDFFont, PDFPage, StandardFonts, degrees, rgb, type RGB } from 'pdf-lib';
 import { supabase } from './_supabase.js';
 import { LOGO_PNG_BASE64 } from './_logo.js';
@@ -21,6 +21,7 @@ export interface ReceiptOrder {
   shippingAddress: { line1: string; line2?: string; city: string; region: string; postalCode: string; country: string };
   subtotalCents: number;
   shippingCents: number;
+  stripeFeeCents: number;
   taxCents: number;
   totalCents: number;
   taxes: TaxAmounts;
@@ -50,7 +51,7 @@ export async function getReceiptOrder(id: string, customerId?: string): Promise<
     .from('orders')
     .select(
       `order_number, status, payment_status, payment_method, customer_name, customer_email, customer_phone, company,
-       shipping_address, subtotal_cents, shipping_cents, tax_cents, ${TAX_COLUMNS}, total_cents, created_at, paid_at, cancelled_at,
+       shipping_address, subtotal_cents, shipping_cents, stripe_fee_cents, tax_cents, ${TAX_COLUMNS}, total_cents, created_at, paid_at, cancelled_at,
        items:order_items(sku, name, options, unit_price_cents, quantity, line_total_cents)`,
     )
     .eq('id', id);
@@ -70,6 +71,7 @@ export async function getReceiptOrder(id: string, customerId?: string): Promise<
     shippingAddress: o.shipping_address,
     subtotalCents: o.subtotal_cents,
     shippingCents: o.shipping_cents,
+    stripeFeeCents: o.stripe_fee_cents,
     taxCents: o.tax_cents,
     totalCents: o.total_cents,
     ...orderTaxes(o),
@@ -363,6 +365,16 @@ export async function buildReceiptPdf(o: ReceiptOrder, biz: ReceiptBusiness): Pr
   if (o.shippingCents > 0) {
     rows.push({ lines: ['Shipping'], sub: [], sku: '', qty: '1', unit: money(o.shippingCents), base: o.shippingCents });
   }
+  if (o.stripeFeeCents > 0) {
+    rows.push({
+      lines: ['Stripe payment processing fee'],
+      sub: [],
+      sku: '',
+      qty: '1',
+      unit: money(o.stripeFeeCents),
+      base: o.stripeFeeCents,
+    });
+  }
   const totals = taxInclusiveTotals(rows.map((r) => r.base), o.taxCents);
 
   rows.forEach((r, idx) => {
@@ -398,6 +410,7 @@ export async function buildReceiptPdf(o: ReceiptOrder, biz: ReceiptBusiness): Pr
     ['Subtotal', o.subtotalCents],
     ['Discount', 0],
     ['Shipping', o.shippingCents],
+    ...(o.stripeFeeCents > 0 ? [['Stripe payment processing fee', o.stripeFeeCents] as [string, number]] : []),
     ['GST', o.taxes.gstCents],
     ['PST', o.taxes.pstCents],
     ['QST', o.taxes.qstCents],

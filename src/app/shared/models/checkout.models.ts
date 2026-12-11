@@ -30,6 +30,7 @@ export interface CheckoutResult {
   currency: string;
   subtotalCents: number;
   shippingCents: number;
+  stripeFeeCents: number;
   taxCents: number;
   /** Each tax that applies (migration 008); zero amounts where it doesn't. */
   taxes: TaxAmounts;
@@ -77,6 +78,7 @@ export interface CustomerOrder {
   shippingAddress: ShippingAddress;
   subtotalCents: number;
   shippingCents: number;
+  stripeFeeCents: number;
   taxCents: number;
   /** Each tax that applies (migration 008); zero amounts where it doesn't. */
   taxes: TaxAmounts;

@@ -62,6 +62,7 @@ export interface CheckoutResult {
   currency: string;
   subtotalCents: number;
   shippingCents: number;
+  stripeFeeCents: number;
   taxCents: number;
   totalCents: number;
   /** Province the tax was worked out for; null on a quote before one is chosen (tax is then 0). */
@@ -178,7 +179,7 @@ const MESSAGES: Record<string, (sku?: string) => string> = {
 
 /** Quote (place = false) or place (place = true) an order. Throws CheckoutError for shopper-facing problems. */
 export async function runCheckout(
-  payload: PlaceOrderInput | { items: CheckoutItem[]; region?: string },
+  payload: PlaceOrderInput | { items: CheckoutItem[]; region?: string; paymentMethod?: CheckoutPaymentMethod },
   place: boolean,
 ): Promise<CheckoutResult> {
   const productIds = [...new Set(payload.items.map((item) => item.productId))];
@@ -214,7 +215,7 @@ export async function getOrderForCustomer(id: string) {
     .from('orders')
     .select(
       `id, order_number, status, payment_status, payment_method, customer_name, customer_email,
-       shipping_address, subtotal_cents, shipping_cents, tax_cents, ${TAX_COLUMNS}, total_cents, currency, created_at,
+       shipping_address, subtotal_cents, shipping_cents, stripe_fee_cents, tax_cents, ${TAX_COLUMNS}, total_cents, currency, created_at,
        items:order_items(sku, name, options, unit_price_cents, quantity, line_total_cents)`,
     )
     .eq('id', id)
@@ -235,6 +236,7 @@ export async function getOrderForCustomer(id: string) {
     shippingAddress: o.shipping_address,
     subtotalCents: o.subtotal_cents,
     shippingCents: o.shipping_cents,
+    stripeFeeCents: o.stripe_fee_cents,
     taxCents: o.tax_cents,
     ...orderTaxes(o),
     totalCents: o.total_cents,

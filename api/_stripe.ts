@@ -54,7 +54,7 @@ export async function createStripeCheckoutSession(orderId: string): Promise<stri
   const { data: order, error } = await supabase
     .from('orders')
     .select(
-      'id, order_number, payment_method, payment_status, status, customer_email, currency, subtotal_cents, shipping_cents, tax_cents, total_cents, stripe_checkout_session_id, items:order_items(sku, name, options, unit_price_cents, quantity)',
+      'id, order_number, payment_method, payment_status, status, customer_email, currency, subtotal_cents, shipping_cents, stripe_fee_cents, tax_cents, total_cents, stripe_checkout_session_id, items:order_items(sku, name, options, unit_price_cents, quantity)',
     )
     .eq('id', orderId)
     .maybeSingle();
@@ -90,13 +90,27 @@ export async function createStripeCheckoutSession(orderId: string): Promise<stri
       quantity: 1,
     });
   }
+  if (order.stripe_fee_cents > 0) {
+    lineItems.push({
+      price_data: {
+        currency,
+        product_data: { name: 'Stripe payment processing fee' },
+        unit_amount: order.stripe_fee_cents,
+      },
+      quantity: 1,
+    });
+  }
   if (order.tax_cents > 0) {
     lineItems.push({
       price_data: { currency, product_data: { name: 'Sales tax' }, unit_amount: order.tax_cents },
       quantity: 1,
     });
   }
-  const expectedTotal = items.reduce((sum, item) => sum + item.unit_price_cents * item.quantity, 0) + order.shipping_cents + order.tax_cents;
+  const expectedTotal =
+    items.reduce((sum, item) => sum + item.unit_price_cents * item.quantity, 0) +
+    order.shipping_cents +
+    order.stripe_fee_cents +
+    order.tax_cents;
   if (expectedTotal !== order.total_cents || order.total_cents <= 0) {
     throw new Error('Order total does not match its saved line items.');
   }

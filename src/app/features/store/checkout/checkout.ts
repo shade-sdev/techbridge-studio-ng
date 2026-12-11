@@ -82,7 +82,11 @@ export class Checkout {
   /** Live server quote — the totals shown here are the ones the order will be charged. */
   protected readonly quote = httpResource<CheckoutResult>(() =>
     this.items().length
-      ? { url: '/api/store/quote', method: 'POST', body: { items: this.items(), region: this.region() || null } }
+      ? {
+          url: '/api/store/quote',
+          method: 'POST',
+          body: { items: this.items(), region: this.region() || null, paymentMethod: this.paymentMethod() },
+        }
       : undefined,
   );
   /** Keeps the last totals on screen while a new quote (e.g. another province) loads. */

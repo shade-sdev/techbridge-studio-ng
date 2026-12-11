@@ -9,7 +9,16 @@ import { bearer, verifyCustomerToken } from './_auth.js';
 import { getCustomerAuth, linkOrder } from './_customers.js';
 import { parseProvince } from './_canada.js';
 import { getPublishedPage, getSiteInfo } from './_site.js';
-import { CheckoutError, getOrderForCustomer, isUuid, parseItems, parsePlaceOrder, runCheckout } from './_checkout.js';
+import {
+  CHECKOUT_PAYMENT_METHODS,
+  CheckoutError,
+  getOrderForCustomer,
+  isUuid,
+  parseItems,
+  parsePlaceOrder,
+  runCheckout,
+  type CheckoutPaymentMethod,
+} from './_checkout.js';
 import {
   createStripeCheckoutSession,
   processStripeEvent,
@@ -197,9 +206,20 @@ async function handleCheckout(req: VercelRequest, res: VercelResponse, place: bo
   try {
     const body = (req.body ?? {}) as Record<string, unknown>;
     // A quote may name the province (tax depends on it); unknown or missing means no tax yet.
-    const payload = place
-      ? parsePlaceOrder(body)
-      : { items: parseItems(body['items']), region: parseProvince(body['region']) ?? undefined };
+    let payload;
+    if (place) {
+      payload = parsePlaceOrder(body);
+    } else {
+      const paymentMethod = body['paymentMethod'] ?? 'stripe';
+      if (!CHECKOUT_PAYMENT_METHODS.includes(paymentMethod as CheckoutPaymentMethod)) {
+        throw new CheckoutError(400, 'INVALID', 'Choose a payment method.');
+      }
+      payload = {
+        items: parseItems(body['items']),
+        region: parseProvince(body['region']) ?? undefined,
+        paymentMethod: paymentMethod as CheckoutPaymentMethod,
+      };
+    }
     const result = await runCheckout(payload, place);
     // Signed-in shoppers: the order also shows up in their account. Guests (or an expired token) still check out.
     // Best effort: the order is already placed, so a failed link must not turn into an error for the shopper.

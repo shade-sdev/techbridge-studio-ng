@@ -33,7 +33,7 @@ The Session parameters use the saved order's real line items and a return URL ba
 | `integration_identifier` | `custom_embedded_web_0002` |
 | `customer_creation` | `always` (supports saving payment methods when no Stripe customer ID is supplied by the app) |
 | `return_url` | `<SITE_URL>/orders/<order-id>?payment=success&session_id={CHECKOUT_SESSION_ID}` |
-| `line_items` | Built from the saved, server-priced order; shipping and tax are included when applicable. |
+| `line_items` | Built from the saved, server-priced order; shipping, Stripe processing fee, and tax are included when applicable. |
 
 `payment_method_collection` is omitted because these are one-time payment Sessions; Stripe supports it only for subscription Sessions. The server SDK uses API version `2026-11-18.endive`, and Stripe.js is loaded from `https://js.stripe.com/dahlia/stripe.js`.
 
@@ -48,7 +48,7 @@ The previous hosted-mode parameters were removed:
 
 1. Copy the Stripe values from `.env.example` into local `.env` or your deployment's server environment. `STRIPE_PUBLISHABLE_KEY` is safe to send to Stripe.js; never expose `STRIPE_SECRET_KEY` or `STRIPE_WEBHOOK_SECRET` to the browser.
 2. Keep `STRIPE_MODE=test` while validating. The backend accepts standard (`sk_`) or restricted (`rk_`) secret keys and checks that the key mode matches `STRIPE_MODE`.
-3. Apply the Supabase migrations through [018_stripe_checkout.sql](supabase/migrations/018_stripe_checkout.sql). This adds the Checkout Session ID column and expiry/refund handling.
+3. Apply the Supabase migrations through [019_stripe_processing_fee.sql](supabase/migrations/019_stripe_processing_fee.sql). This adds the Checkout Session ID and expiry/refund handling, and itemizes the domestic-rate Stripe fee on Stripe orders only. Interac e-Transfer remains fee-free.
 4. Configure `/api/store/stripe-webhook` in Stripe Workbench to send Checkout Session completed, async-payment succeeded/failed, and expired events. The handler accepts both snapshot event names (`checkout.session.*`) and thin event names (`v1.checkout.session.*`). Use the signing secret for that exact endpoint and mode; live events require its live-mode secret. Locally, run `stripe listen --forward-to localhost:3001/api/store/stripe-webhook` and use the CLI's signing secret.
 5. Test the embedded form in test mode with card `4242 4242 4242 4242`, any future expiry date, and any three-digit CVC. Use Stripe's other documented test cards to exercise authentication and declines.
 6. Confirm a successful payment updates the order through the webhook before fulfilling or shipping it. The order and receipt pages show the server-confirmed payment status.
@@ -63,6 +63,9 @@ The previous hosted-mode parameters were removed:
 - `api/_stripe.ts` creates or reuses the Checkout Session from immutable order items and validates payment events.
 - `api/store.ts` returns the Session client secret and publishable key to the browser and verifies signed webhook events.
 - `supabase/migrations/018_stripe_checkout.sql` stores the Session ID and handles expiry cleanup.
+- `supabase/migrations/019_stripe_processing_fee.sql` calculates the Stripe-only fee and applies the provincial tax update.
+
+For Stripe orders, the server calculates and saves a separately itemized processing fee using Stripe's published domestic online-card rate (2.9% + CA$0.30; [pricing](https://stripe.com/en-ca/pricing)), grossed up only enough to cover the estimated processing charge. The fee is included in the order's provincial sales-tax calculation and appears in Checkout, Stripe's embedded form, order details, invoices and receipts. Interac e-Transfer orders remain fee-free. The merchant absorbs any additional international-card, currency-conversion, or manually-entered-card charges. Costs can differ by payment method; the specific card or method selected inside Stripe's form isn't known when the quote is calculated, so this remains a fixed estimate. Verify applicable surcharge and tax rules and current Stripe rates before enabling this policy in production.
 
 For Stripe orders, the order page requests a payment session, initializes Stripe.js with the publishable key, and mounts the embedded Stripe form. Stripe confirms payment in its iframe; the signed webhook updates the order's payment status. Interac e-Transfer orders instead show the payment email and order number on the confirmation page.
 

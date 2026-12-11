@@ -118,6 +118,7 @@ export interface AdminOrder {
   };
   subtotalCents: number;
   shippingCents: number;
+  stripeFeeCents: number;
   taxCents: number;
   /** Each tax that applies (migration 008); zero amounts where it doesn't. */
   taxes: TaxAmounts;
