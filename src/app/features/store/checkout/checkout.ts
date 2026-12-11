@@ -2,7 +2,7 @@ import { SkipLink } from '../../../shared/components/skip-link/skip-link';
 import { Component, Injector, afterNextRender, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
-import { FormRoot, email, form, maxLength, pattern, required } from '@angular/forms/signals';
+import { FormField, FormRoot, email, form, maxLength, pattern, required } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { CartService } from '../../../core/services/cart.service';
 import { CustomerAuthService } from '../../../core/services/customer-auth.service';
@@ -48,6 +48,7 @@ function apiMessage(err: unknown, fallback: string): string {
   imports: [
     SkipLink,
     RouterLink,
+    FormField,
     FormRoot,
     MoneyPipe,
     BrandMark,
@@ -98,6 +99,21 @@ export class Checkout {
   );
 
   protected readonly placeError = signal('');
+  protected readonly paymentMethod = computed(() => this.model().paymentMethod);
+  protected readonly paymentMethods = [
+    {
+      value: 'stripe',
+      label: 'Stripe secure checkout',
+      detail: 'Pay by card and supported payment methods in Stripe’s embedded secure form.',
+      icon: 'credit_card',
+    },
+    {
+      value: 'interac_etransfer',
+      label: 'Interac e-Transfer',
+      detail: 'Send payment to sales@techbridgestudio.ca after placing your order.',
+      icon: 'account_balance',
+    },
+  ] as const;
 
   private readonly model = signal<CheckoutModel>({
     name: '',
@@ -183,7 +199,7 @@ export class Checkout {
     try {
       const result = await firstValueFrom(this.http.post<CheckoutResult>('/api/store/checkout', body));
       this.cart.clear();
-      if (!result.orderId) throw new Error('Stripe checkout did not return a payment session.');
+      if (!result.orderId) throw new Error('The order confirmation could not be opened.');
       await this.router.navigate(['/orders', result.orderId], { replaceUrl: true });
     } catch (err) {
       const errorOrderId = err instanceof HttpErrorResponse ? err.error?.orderId : null;

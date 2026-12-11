@@ -4,7 +4,7 @@ import { TaxAmounts, TaxRates } from './tax';
 
 /** Legacy methods remain so older orders can still be displayed and edited. */
 export type PaymentMethod = 'stripe' | 'interac_etransfer' | 'bank_transfer' | 'cash_on_delivery';
-export type CheckoutPaymentMethod = 'stripe';
+export type CheckoutPaymentMethod = 'stripe' | 'interac_etransfer';
 
 export interface OrderOption {
   name: string;

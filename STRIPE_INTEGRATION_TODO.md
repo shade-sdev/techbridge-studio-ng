@@ -1,6 +1,6 @@
 # Stripe Embedded Checkout Integration
 
-The app uses Stripe's embedded Checkout Form (`ui_mode: "form"`) with one-time payments. The existing server-side Checkout Session flow was updated rather than adding a second payment endpoint.
+Checkout offers both Stripe's embedded Checkout Form (`ui_mode: "form"`) for one-time payments and Interac e-Transfer to `sales@techbridgestudio.ca`. The existing server-side Checkout Session flow was updated rather than adding a second payment endpoint.
 
 ## Values to Replace
 
@@ -64,7 +64,7 @@ The previous hosted-mode parameters were removed:
 - `api/store.ts` returns the Session client secret and publishable key to the browser and verifies signed webhook events.
 - `supabase/migrations/018_stripe_checkout.sql` stores the Session ID and handles expiry cleanup.
 
-After an order is saved, the order page requests a payment session, initializes Stripe.js with the publishable key, and mounts the embedded Stripe form. Stripe confirms payment in its iframe; the signed webhook updates the order's payment status.
+For Stripe orders, the order page requests a payment session, initializes Stripe.js with the publishable key, and mounts the embedded Stripe form. Stripe confirms payment in its iframe; the signed webhook updates the order's payment status. Interac e-Transfer orders instead show the payment email and order number on the confirmation page.
 
 ## Resources
 

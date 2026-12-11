@@ -202,7 +202,7 @@ async function handleCheckout(req: VercelRequest, res: VercelResponse, place: bo
         }
       }
     }
-    if (place && result.orderId) {
+    if (place && result.orderId && 'paymentMethod' in payload && payload.paymentMethod === 'stripe') {
       try {
         await createStripeCheckoutSession(result.orderId);
         return res.status(201).json(result);

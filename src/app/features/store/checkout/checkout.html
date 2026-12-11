@@ -76,16 +76,38 @@
           </section>
 
           <section class="glass-panel flex flex-col gap-gutter-lg rounded-xl p-gutter-lg sm:p-gutter-xl">
-            <h2 class="font-headline text-headline-sm text-heading">Payment</h2>
-            <div class="flex items-start gap-gutter-md rounded-md border border-primary bg-secondary-container/60 p-gutter-md">
-              <span class="material-symbols-outlined mt-0.5 text-headline-md text-primary" aria-hidden="true">credit_card</span>
-              <div class="flex flex-col gap-gutter-sm">
-                <h3 class="text-label-lg text-heading">Secure payment with Stripe</h3>
-                <p class="text-body-sm text-on-surface-variant">
-                  Continue to Stripe’s secure checkout to pay by card and any supported payment methods. Your payment details are handled by Stripe and are never stored on this website.
-                </p>
-              </div>
-            </div>
+            <h2 id="payment-method-title" class="font-headline text-headline-sm text-heading">Payment</h2>
+            <fieldset class="flex flex-col gap-gutter-md" aria-labelledby="payment-method-title">
+              <legend class="sr-only">Choose a payment method</legend>
+              @for (method of paymentMethods; track method.value) {
+                <label
+                  class="flex cursor-pointer items-start gap-gutter-md rounded-md border border-outline-variant bg-surface-container-lowest/60 p-gutter-md transition duration-state-change hover:border-primary/60 has-checked:border-primary has-checked:bg-secondary-container/70"
+                >
+                  <input
+                    type="radio"
+                    [value]="method.value"
+                    [formField]="checkoutForm.paymentMethod"
+                    class="mt-1 size-4 shrink-0 accent-primary"
+                  />
+                  <span class="material-symbols-outlined mt-0.5 text-title-lg text-primary" aria-hidden="true">{{ method.icon }}</span>
+                  <span class="flex flex-col gap-gutter-xs">
+                    <span class="text-label-lg text-heading">{{ method.label }}</span>
+                    <span class="text-body-sm text-on-surface-variant">{{ method.detail }}</span>
+                    @if (method.value === 'interac_etransfer') {
+                      <span class="text-body-sm text-on-surface-variant">
+                        Send payment after placing your order, using the order number shown on the confirmation.
+                      </span>
+                    }
+                  </span>
+                </label>
+              }
+            </fieldset>
+            @if (paymentMethod() === 'interac_etransfer') {
+              <p class="text-body-sm text-on-surface-variant">
+                Send your Interac e-Transfer to
+                <a href="mailto:sales@techbridgestudio.ca" class="focus-ring rounded-sm text-primary underline">sales@techbridgestudio.ca</a>.
+              </p>
+            }
 
             @if (placeError()) {
               <div role="alert" class="flex items-start gap-gutter-sm rounded-md bg-error-container px-gutter-md py-3 text-body-md text-on-error-container">
@@ -109,7 +131,11 @@
               }
             </button>
             <p class="text-center text-body-sm text-on-surface-variant">
-              You’ll review and complete your payment securely on Stripe.
+              @if (paymentMethod() === 'stripe') {
+                Your order confirmation will include Stripe’s embedded secure payment form.
+              } @else {
+                Your order confirmation will include Interac e-Transfer instructions.
+              }
             </p>
           </section>
         </form>
