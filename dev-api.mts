@@ -15,20 +15,25 @@ type Handler = (req: VercelRequest, res: VercelResponse) => unknown;
 const PORT = Number(process.env['API_PORT'] ?? 3001);
 
 // Order matters — first match wins (same as vercel.json rewrites).
-const routes: { pattern: RegExp; load: () => Promise<{ default: Handler }>; query?: (m: RegExpMatchArray) => Record<string, string> }[] = [
+const routes: { pattern: RegExp; load: () => Promise<{ default: Handler }>; query?: (m: RegExpMatchArray) => Record<string, string>; rawBody?: boolean }[] = [
   { pattern: /^\/robots\.txt$/, load: () => import('./api/store.js'), query: () => ({ path: 'robots' }) },
   { pattern: /^\/sitemap\.xml$/, load: () => import('./api/store.js'), query: () => ({ path: 'sitemap' }) },
   { pattern: /^\/api\/auth\/login\/?$/, load: () => import('./api/auth/login.js') },
   { pattern: /^\/api\/admin(?:\/(.*))?$/, load: () => import('./api/admin.js'), query: (m) => ({ path: m[1] ?? '' }) },
   { pattern: /^\/api\/account(?:\/(.*))?$/, load: () => import('./api/account.js'), query: (m) => ({ path: m[1] ?? '' }) },
+  { pattern: /^\/api\/store\/stripe-webhook\/?$/, load: () => import('./api/store.js'), query: () => ({ path: 'stripe-webhook' }), rawBody: true },
   { pattern: /^\/api\/store(?:\/(.*))?$/, load: () => import('./api/store.js'), query: (m) => ({ path: m[1] ?? '' }) },
 ];
 
-async function readBody(req: IncomingMessage): Promise<unknown> {
+async function readRawBody(req: IncomingMessage): Promise<Buffer> {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(chunk as Buffer);
-  if (!chunks.length) return undefined;
-  const raw = Buffer.concat(chunks);
+  return Buffer.concat(chunks);
+}
+
+async function readBody(req: IncomingMessage): Promise<unknown> {
+  const raw = await readRawBody(req);
+  if (!raw.length) return undefined;
   const type = req.headers['content-type'] ?? '';
   if (type.includes('application/json')) {
     try {
@@ -72,9 +77,10 @@ const server = createServer(async (req, res) => {
   try {
     const match = url.pathname.match(route.pattern)!;
     const vreq = req as unknown as VercelRequest;
+    const body = route.rawBody ? await readRawBody(req) : await readBody(req);
     Object.assign(vreq, {
       query: { ...Object.fromEntries(url.searchParams), ...(route.query?.(match) ?? {}) },
-      body: await readBody(req),
+      body,
       cookies: {},
     });
     const { default: handler } = await route.load();

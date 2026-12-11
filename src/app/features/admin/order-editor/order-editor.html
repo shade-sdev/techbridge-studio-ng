@@ -90,8 +90,12 @@
         @if (itemsLocked()) {
           <p class="flex items-start gap-gutter-sm rounded-md bg-surface-container-low px-gutter-md py-3 text-body-md text-on-surface-variant">
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">lock</span>
-            Items can only be changed while an order is pending and unpaid. You can still update the customer, address,
-            payment method and notes.
+            @if (order.value()!.paymentMethod === 'stripe') {
+              Stripe order items are locked so the checkout amount cannot change.
+            } @else {
+              Items can only be changed while an order is pending and unpaid. You can still update the customer, address,
+              payment method and notes.
+            }
           </p>
           <ul class="flex flex-col divide-y divide-outline-variant/60">
             @for (item of order.value()!.items; track $index) {
@@ -215,7 +219,7 @@
       </fieldset>
 
       <!-- Customer -->
-      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+      <fieldset [disabled]="readOnly() || stripePaymentLocked()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
         <legend class="sr-only">Customer</legend>
         <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Customer</h3>
         <div class="grid gap-gutter-lg sm:grid-cols-2">
@@ -227,7 +231,7 @@
       </fieldset>
 
       <!-- Shipping address -->
-      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+      <fieldset [disabled]="readOnly() || stripePaymentLocked()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
         <legend class="sr-only">Shipping address</legend>
         <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Shipping address</h3>
         <app-text-field [field]="orderForm.line1" label="Street address" autocomplete="off" />
@@ -242,21 +246,25 @@
     </div>
 
     <div class="flex min-w-0 flex-col gap-gutter-lg lg:sticky lg:top-24 lg:col-span-4">
-      <fieldset [disabled]="readOnly()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
+      <fieldset [disabled]="readOnly() || stripePaymentLocked()" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg">
         <legend class="sr-only">Payment and notes</legend>
         <h3 class="font-headline text-title-lg text-heading" aria-hidden="true">Payment</h3>
-        <div class="flex flex-col gap-gutter-sm">
-          <label for="order-payment" class="text-label-md text-heading">Payment method</label>
-          <select
-            id="order-payment"
-            [formField]="orderForm.paymentMethod"
-            class="w-full rounded-md border border-outline-variant bg-surface-container-lowest/80 px-gutter-md py-3 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none disabled:opacity-70"
-          >
-            @for (m of paymentOptions(); track m[0]) {
-              <option [value]="m[0]">{{ m[1].label }}</option>
-            }
-          </select>
-        </div>
+        @if (order.hasValue() && order.value().paymentMethod === 'stripe') {
+          <p class="text-body-md text-on-surface-variant">Payment method: Stripe Checkout</p>
+        } @else {
+          <div class="flex flex-col gap-gutter-sm">
+            <label for="order-payment" class="text-label-md text-heading">Payment method</label>
+            <select
+              id="order-payment"
+              [formField]="orderForm.paymentMethod"
+              class="w-full rounded-md border border-outline-variant bg-surface-container-lowest/80 px-gutter-md py-3 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none disabled:opacity-70"
+            >
+              @for (m of paymentOptions(); track m[0]) {
+                <option [value]="m[0]">{{ m[1].label }}</option>
+              }
+            </select>
+          </div>
+        }
         <app-text-field [field]="orderForm.notes" label="Notes" [required]="false" [multiline]="true" [rows]="4" />
       </fieldset>
 

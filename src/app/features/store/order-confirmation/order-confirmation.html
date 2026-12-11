@@ -2,14 +2,28 @@
   <section aria-labelledby="confirm-title" class="mx-auto flex w-full max-w-3xl flex-col gap-gutter-lg">
     <div class="glass-panel flex flex-col items-start gap-gutter-md rounded-xl p-gutter-lg sm:p-gutter-xl">
       <span class="inline-flex size-12 items-center justify-center rounded-full bg-success-container text-on-success-container" aria-hidden="true">
-        <span class="material-symbols-outlined text-headline-md">check</span>
+        <span class="material-symbols-outlined text-headline-md">{{
+          o.status === 'cancelled' ? 'cancel' : o.paymentMethod === 'stripe' && o.paymentStatus === 'unpaid' ? 'pending' : 'check'
+        }}</span>
       </span>
       <div class="flex flex-col gap-gutter-sm">
-        <h1 id="confirm-title" class="font-headline text-headline-lg text-heading">Order confirmed</h1>
+        <h1 id="confirm-title" class="font-headline text-headline-lg text-heading">
+          {{
+            o.status === 'cancelled'
+              ? 'Order cancelled'
+              : o.paymentMethod === 'stripe' && o.paymentStatus === 'unpaid'
+                ? 'Order placed — payment pending'
+                : 'Order confirmed'
+          }}
+        </h1>
         <p class="text-body-lg text-on-surface-variant">
-          Thanks, {{ o.customerName }}. Your order
-          <span class="font-mono text-mono-md text-heading">{{ o.orderNumber }}</span>
-          was placed on {{ o.createdAt | date: 'MMM d, y' }} at {{ o.createdAt | date: 'h:mm a' }}
+          @if (o.status === 'cancelled') {
+            Order <span class="font-mono text-mono-md text-heading">{{ o.orderNumber }}</span> was cancelled.
+          } @else {
+            Thanks, {{ o.customerName }}. Your order
+            <span class="font-mono text-mono-md text-heading">{{ o.orderNumber }}</span>
+            was placed on {{ o.createdAt | date: 'MMM d, y' }} at {{ o.createdAt | date: 'h:mm a' }}
+          }
         </p>
       </div>
       <p class="text-body-md text-on-surface-variant">
@@ -23,13 +37,55 @@
     <!-- Payment -->
     <div class="glass-panel flex flex-col gap-gutter-md rounded-xl p-gutter-lg sm:p-gutter-xl">
       <h2 class="flex items-center gap-gutter-sm font-headline text-headline-sm text-heading">
-        @if (o.paymentMethod === 'interac_etransfer') {
+        @if (o.paymentMethod === 'stripe') {
+          <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">credit_card</span>
+        } @else if (o.paymentMethod === 'interac_etransfer') {
           <img ngSrc="/interac-mark.webp" width="32" height="32" alt="Interac" class="size-8 rounded-sm" />
         } @else {
           <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">{{ paymentLabels[o.paymentMethod].icon }}</span>
         }
         {{ paymentLabels[o.paymentMethod].label }}
       </h2>
+      @if (o.paymentMethod === 'stripe' && o.paymentStatus === 'unpaid' && o.status !== 'cancelled') {
+        <p class="text-body-md text-on-surface-variant">
+          Complete your secure payment below to confirm your order. Card details are handled by Stripe and are never stored on this website.
+        </p>
+        @if (startingPayment()) {
+          <p class="flex items-center gap-gutter-sm text-body-md text-on-surface-variant" role="status">
+            <span class="material-symbols-outlined animate-spin text-title-md" aria-hidden="true">progress_activity</span>
+            Preparing Stripe’s secure payment form…
+          </p>
+        }
+        <div id="stripe-checkout-form" role="region" aria-label="Stripe secure payment form" class="w-full"></div>
+        <div class="flex flex-wrap items-center gap-gutter-md">
+          @if (paymentError() && !embeddedFormReady()) {
+            <button
+              type="button"
+              (click)="retryPaymentForm()"
+              [disabled]="startingPayment()"
+              class="focus-ring inline-flex min-h-11 items-center gap-gutter-sm rounded-full bg-primary px-gutter-lg text-label-lg text-on-primary shadow-sm hover:bg-primary/90 disabled:cursor-wait disabled:opacity-60"
+            >
+              @if (startingPayment()) {
+                <span class="material-symbols-outlined animate-spin text-title-md" aria-hidden="true">progress_activity</span>
+                Connecting to Stripe…
+              } @else {
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">refresh</span>
+                Try loading payment again
+              }
+            </button>
+          }
+          <button
+            type="button"
+            (click)="orderResource.reload()"
+            class="focus-ring min-h-11 rounded-full px-gutter-md text-label-lg text-primary underline underline-offset-2"
+          >
+            Refresh payment status
+          </button>
+        </div>
+        @if (paymentError()) {
+          <p role="alert" class="text-body-sm text-error">{{ paymentError() }}</p>
+        }
+      }
       @if (o.paymentMethod === 'interac_etransfer' && o.paymentStatus === 'unpaid') {
         <p class="text-body-md text-on-surface-variant">
           Send <strong class="text-heading tabular-nums">{{ o.totalCents | money }}</strong> by Interac e-Transfer to
@@ -50,7 +106,7 @@
         <p class="text-body-md text-on-surface-variant">
           Have <strong class="text-heading tabular-nums">{{ o.totalCents | money }}</strong> ready for the courier.
         </p>
-      } @else {
+      } @else if (o.paymentMethod !== 'stripe') {
         <p class="text-body-md text-on-surface-variant">Payment status: {{ o.paymentStatus }}.</p>
       }
     </div>

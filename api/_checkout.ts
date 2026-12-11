@@ -3,10 +3,10 @@
 import { supabase } from './_supabase.js';
 import { SHIP_COUNTRY, parsePostalCode, parseProvince } from './_canada.js';
 
-export type PaymentMethod = 'interac_etransfer' | 'bank_transfer' | 'cash_on_delivery';
-export type CheckoutPaymentMethod = 'interac_etransfer';
+export type PaymentMethod = 'stripe' | 'interac_etransfer' | 'bank_transfer' | 'cash_on_delivery';
+export type CheckoutPaymentMethod = 'stripe';
 export const PAYMENT_METHODS: readonly PaymentMethod[] = ['interac_etransfer', 'bank_transfer', 'cash_on_delivery'];
-export const CHECKOUT_PAYMENT_METHODS: readonly CheckoutPaymentMethod[] = ['interac_etransfer'];
+export const CHECKOUT_PAYMENT_METHODS: readonly CheckoutPaymentMethod[] = ['stripe'];
 
 export interface CheckoutItem {
   productId: string;

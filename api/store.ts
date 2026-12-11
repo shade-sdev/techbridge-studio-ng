@@ -10,14 +10,54 @@ import { getCustomerAuth, linkOrder } from './_customers.js';
 import { parseProvince } from './_canada.js';
 import { getPublishedPage, getSiteInfo } from './_site.js';
 import { CheckoutError, getOrderForCustomer, isUuid, parseItems, parsePlaceOrder, runCheckout } from './_checkout.js';
+import { createStripeCheckoutSession, processStripeEvent, stripeClient, stripePublishableKey } from './_stripe.js';
+import type Stripe from 'stripe';
 
 // max-age=0: browsers revalidate (so backoffice edits show up straight away); Vercel's CDN still caches for 30s.
 const CACHE_PUBLIC = 'public, max-age=0, s-maxage=30, stale-while-revalidate=300';
+
+export const config = { api: { bodyParser: false } };
+
+async function rawRequestBody(req: VercelRequest): Promise<Buffer> {
+  if (Buffer.isBuffer(req.body)) return req.body;
+  if (typeof req.body === 'string') return Buffer.from(req.body);
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  return Buffer.concat(chunks);
+}
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const pathParam = req.query['path'];
   const raw = Array.isArray(pathParam) ? pathParam.join('/') : (pathParam ?? '');
   const [resource, id] = raw.split('/').filter(Boolean);
+
+  if (resource === 'stripe-webhook') return handleStripeWebhook(req, res);
+  if (req.method === 'POST' && req.body === undefined) {
+    const rawBody = await rawRequestBody(req);
+    if (rawBody.length) {
+      try {
+        req.body = JSON.parse(rawBody.toString('utf8'));
+      } catch {
+        return res.status(400).json({ error: 'Request body must be valid JSON.' });
+      }
+    }
+  }
+
+  if (resource === 'payment-session') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+    const orderId = (req.body as Record<string, unknown> | undefined)?.['orderId'];
+    if (!isUuid(orderId)) return res.status(400).json({ error: 'A valid order is required.' });
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      return res.status(200).json({
+        client_secret: await createStripeCheckoutSession(orderId),
+        publishable_key: stripePublishableKey(),
+      });
+    } catch (err) {
+      console.error(`Couldn't create Stripe Checkout for order ${orderId}:`, err);
+      return res.status(502).json({ error: 'Secure payment could not be started. Please try again.' });
+    }
+  }
 
   // The only writes: quoting a cart and placing an order.
   if (resource === 'quote' || resource === 'checkout') {
@@ -60,6 +100,39 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     default:
       return res.status(404).json({ error: 'Not found' });
+  }
+}
+
+async function handleStripeWebhook(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  const signingSecret = process.env['STRIPE_WEBHOOK_SECRET']?.trim();
+  if (!signingSecret) return res.status(503).json({ error: 'Stripe webhook is not configured.' });
+
+  let stripe: Stripe;
+  try {
+    stripe = stripeClient();
+  } catch (err) {
+    console.error('Stripe webhook API client is not configured:', err);
+    return res.status(503).json({ error: 'Stripe webhook is not configured.' });
+  }
+
+  let event: Stripe.Event;
+  try {
+    const signature = req.headers['stripe-signature'];
+    if (typeof signature !== 'string') return res.status(400).json({ error: 'Missing Stripe signature.' });
+    event = stripe.webhooks.constructEvent(await rawRequestBody(req), signature, signingSecret);
+  } catch (err) {
+    console.error('Stripe webhook signature verification failed:', err);
+    return res.status(400).json({ error: 'Invalid Stripe webhook signature.' });
+  }
+
+  try {
+    await processStripeEvent(event);
+    return res.status(200).json({ received: true });
+  } catch (err) {
+    console.error(`Stripe webhook event ${event.id} could not be processed:`, err);
+    return res.status(500).json({ error: 'Stripe event processing failed.' });
   }
 }
 
@@ -127,6 +200,18 @@ async function handleCheckout(req: VercelRequest, res: VercelResponse, place: bo
         } catch (err) {
           console.error(`Couldn't link order ${result.orderId} to customer ${customer.sub}:`, err);
         }
+      }
+    }
+    if (place && result.orderId) {
+      try {
+        await createStripeCheckoutSession(result.orderId);
+        return res.status(201).json(result);
+      } catch (err) {
+        console.error(`Order ${result.orderId} was saved, but Stripe Checkout could not be started:`, err);
+        return res.status(502).json({
+          error: 'Your order was saved, but secure payment could not be started. Open the order page to try again.',
+          orderId: result.orderId,
+        });
       }
     }
     return res.status(place ? 201 : 200).json(result);

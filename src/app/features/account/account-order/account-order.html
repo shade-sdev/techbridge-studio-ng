@@ -120,14 +120,25 @@
       <section aria-labelledby="payment-title" class="glass-panel flex flex-col gap-gutter-sm rounded-xl p-gutter-lg">
         <h3 id="payment-title" class="font-headline text-title-lg text-heading">Payment</h3>
         <p class="flex items-center gap-gutter-sm text-body-md text-on-surface">
-          @if (o.paymentMethod === 'interac_etransfer') {
+          @if (o.paymentMethod === 'stripe') {
+            <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">credit_card</span>
+          } @else if (o.paymentMethod === 'interac_etransfer') {
             <img ngSrc="/interac-mark.webp" width="24" height="24" alt="Interac" class="size-6 rounded-sm" />
           } @else {
             <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">{{ methodLabels[o.paymentMethod].icon }}</span>
           }
           {{ methodLabels[o.paymentMethod].label }} · {{ paymentLabels[o.paymentStatus] }}
         </p>
-        @if (o.paymentMethod === 'interac_etransfer' && o.paymentStatus === 'unpaid' && o.status !== 'cancelled') {
+        @if (o.paymentMethod === 'stripe' && o.paymentStatus === 'unpaid' && o.status !== 'cancelled') {
+          <p class="text-body-md text-on-surface-variant">Complete payment with Stripe to confirm your order.</p>
+          <a
+            [routerLink]="['/orders', o.id]"
+            class="focus-ring inline-flex min-h-11 items-center gap-gutter-sm self-start rounded-full bg-primary px-gutter-lg text-label-lg text-on-primary shadow-sm hover:bg-primary/90"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">lock</span>
+            Continue to secure payment
+          </a>
+        } @else if (o.paymentMethod === 'interac_etransfer' && o.paymentStatus === 'unpaid' && o.status !== 'cancelled') {
           <p class="text-body-md text-on-surface-variant">
             Send <strong class="text-heading tabular-nums">{{ o.totalCents | money }}</strong> by Interac e-Transfer to
             <a href="mailto:sales@techbridgestudio.ca" class="focus-ring rounded-sm text-primary underline">sales@techbridgestudio.ca</a>.

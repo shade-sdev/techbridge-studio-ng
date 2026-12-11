@@ -115,6 +115,7 @@ const isPaid = (o: ReceiptOrder) => o.paymentStatus === 'paid' || o.paymentStatu
 // ── helpers ──────────────────────────────────────────────────────────────────
 
 const PAYMENT_LABELS: Record<string, string> = {
+  stripe: 'Stripe',
   interac_etransfer: 'Interac e-Transfer',
   bank_transfer: 'Bank transfer',
   cash_on_delivery: 'Cash on delivery',

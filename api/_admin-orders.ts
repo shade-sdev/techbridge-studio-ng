@@ -15,9 +15,9 @@ import {
 } from './_checkout.js';
 
 export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
-export type PaymentStatus = 'unpaid' | 'paid' | 'refunded';
+export type PaymentStatus = 'unpaid' | 'paid' | 'failed' | 'refunded';
 export const ORDER_STATUSES: readonly OrderStatus[] = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
-export const PAYMENT_STATUSES: readonly PaymentStatus[] = ['unpaid', 'paid', 'refunded'];
+export const PAYMENT_STATUSES: readonly PaymentStatus[] = ['unpaid', 'paid', 'failed', 'refunded'];
 
 type Row = Record<string, unknown>;
 
@@ -121,6 +121,7 @@ export async function updateOrder(id: string, body: unknown): Promise<void> {
   if (payment !== null && !PAYMENT_STATUSES.includes(payment as PaymentStatus)) {
     throw new AdminError(400, 'Payment status is invalid.');
   }
+  if (payment === 'failed') throw new AdminError(400, 'Failed payment status is set by Stripe and cannot be changed manually.');
   if (status === null && payment === null) throw new AdminError(400, 'Nothing to change.');
 
   const { error } = await supabase.rpc('admin_update_order', { p_id: id, p_status: status, p_payment: payment });
@@ -209,11 +210,21 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export async function updateOrderDetails(id: string, body: unknown): Promise<void> {
   const b = (body ?? {}) as Record<string, unknown>;
   const a = (b['shippingAddress'] ?? {}) as Record<string, unknown>;
+  const { data: existingOrder, error: existingError } = await supabase
+    .from('orders')
+    .select('payment_method, payment_status, status')
+    .eq('id', id)
+    .maybeSingle();
+  if (existingError) throw existingError;
+  if (!existingOrder) throw new AdminError(404, 'Order not found.');
+  if (existingOrder.payment_method === 'stripe' && existingOrder.payment_status === 'unpaid' && existingOrder.status === 'pending') {
+    throw new AdminError(409, 'Customer and shipping details are locked while Stripe Checkout is awaiting payment.');
+  }
 
   const email = text(b, 'customerEmail', 'Email', { required: true, max: 254 });
   if (!EMAIL.test(email)) throw new AdminError(400, 'Enter a valid email address.', 'customerEmail');
   const paymentMethod = b['paymentMethod'];
-  if (!PAYMENT_METHODS.includes(paymentMethod as PaymentMethod)) {
+  if (existingOrder.payment_method === 'stripe' ? paymentMethod !== 'stripe' : !PAYMENT_METHODS.includes(paymentMethod as PaymentMethod)) {
     throw new AdminError(400, 'Choose a payment method.', 'paymentMethod');
   }
 

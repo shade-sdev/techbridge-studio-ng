@@ -63,7 +63,7 @@ export interface AdminProduct extends AdminProductInput {
 // ── orders ───────────────────────────────────────────────────────────────────
 
 export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
-export type PaymentStatus = 'unpaid' | 'paid' | 'refunded';
+export type PaymentStatus = 'unpaid' | 'paid' | 'failed' | 'refunded';
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pending: 'Pending',
@@ -76,6 +76,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   unpaid: 'Unpaid',
   paid: 'Paid',
+  failed: 'Failed',
   refunded: 'Refunded',
 };
 
@@ -181,6 +182,7 @@ export const ORDER_STATUS_TONES: Record<OrderStatus, StatusTone> = {
 export const PAYMENT_STATUS_TONES: Record<PaymentStatus, StatusTone> = {
   unpaid: 'warning',
   paid: 'success',
+  failed: 'error',
   refunded: 'neutral',
 };
 

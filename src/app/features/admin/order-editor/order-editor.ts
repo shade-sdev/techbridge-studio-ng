@@ -61,7 +61,16 @@ export class OrderEditor implements HasUnsavedChanges {
   private readonly productMap = computed(() => new Map(this.productList().map((p) => [p.id, p])));
 
   /** Existing orders only accept item changes while pending and unpaid. */
-  protected readonly itemsLocked = computed(() => this.order.hasValue() && !itemsEditable(this.order.value()));
+  protected readonly stripePaymentLocked = computed(
+    () =>
+      this.order.hasValue() &&
+      this.order.value().paymentMethod === 'stripe' &&
+      this.order.value().paymentStatus === 'unpaid' &&
+      this.order.value().status === 'pending',
+  );
+  protected readonly itemsLocked = computed(
+    () => this.order.hasValue() && (this.order.value().paymentMethod === 'stripe' || !itemsEditable(this.order.value())),
+  );
 
   private readonly model = linkedSignal<OrderFormModel>(() =>
     this.order.hasValue() ? toOrderForm(this.order.value()) : emptyOrderForm(),
@@ -106,7 +115,7 @@ export class OrderEditor implements HasUnsavedChanges {
 
   protected readonly paymentOptions = computed(() => {
     const methods = Object.entries(PAYMENT_METHOD_LABELS) as [PaymentMethod, { label: string }][];
-    return this.isNew() ? methods.filter(([method]) => method === 'interac_etransfer') : methods;
+    return methods.filter(([method]) => method !== 'stripe' && (!this.isNew() || method === 'interac_etransfer'));
   });
   protected readonly maxLines = MAX_LINES;
 

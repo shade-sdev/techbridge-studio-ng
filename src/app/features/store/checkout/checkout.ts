@@ -1,6 +1,5 @@
 import { SkipLink } from '../../../shared/components/skip-link/skip-link';
 import { Component, Injector, afterNextRender, computed, effect, inject, linkedSignal, signal } from '@angular/core';
-import { NgOptimizedImage } from '@angular/common';
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { FormRoot, email, form, maxLength, pattern, required } from '@angular/forms/signals';
@@ -57,7 +56,6 @@ function apiMessage(err: unknown, fallback: string): string {
     TextField,
     ProvinceField,
     CartDrawer,
-    NgOptimizedImage,
   ],
   templateUrl: './checkout.html',
 })
@@ -112,7 +110,7 @@ export class Checkout {
     region: '',
     postalCode: '',
     country: SHIP_COUNTRY,
-    paymentMethod: 'interac_etransfer',
+    paymentMethod: 'stripe',
     notes: '',
   });
 
@@ -185,9 +183,16 @@ export class Checkout {
     try {
       const result = await firstValueFrom(this.http.post<CheckoutResult>('/api/store/checkout', body));
       this.cart.clear();
+      if (!result.orderId) throw new Error('Stripe checkout did not return a payment session.');
       await this.router.navigate(['/orders', result.orderId], { replaceUrl: true });
     } catch (err) {
-      this.placeError.set(apiMessage(err, 'Something went wrong placing your order. Please try again.'));
+      const errorOrderId = err instanceof HttpErrorResponse ? err.error?.orderId : null;
+      if (typeof errorOrderId === 'string') {
+        this.cart.clear();
+        await this.router.navigate(['/orders', errorOrderId], { replaceUrl: true });
+      } else {
+        this.placeError.set(apiMessage(err, 'Something went wrong placing your order. Please try again.'));
+      }
       this.quote.reload(); // stock or prices may have changed
     }
     return undefined;

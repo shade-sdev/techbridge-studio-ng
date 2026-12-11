@@ -3,8 +3,8 @@ import { TaxAmounts, TaxRates } from './tax';
 /** Checkout + order shapes — mirror api/_checkout.ts. Money is integer cents. */
 
 /** Legacy methods remain so older orders can still be displayed and edited. */
-export type PaymentMethod = 'interac_etransfer' | 'bank_transfer' | 'cash_on_delivery';
-export type CheckoutPaymentMethod = 'interac_etransfer';
+export type PaymentMethod = 'stripe' | 'interac_etransfer' | 'bank_transfer' | 'cash_on_delivery';
+export type CheckoutPaymentMethod = 'stripe';
 
 export interface OrderOption {
   name: string;
@@ -91,6 +91,11 @@ export interface CustomerOrder {
 }
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, { label: string; detail: string; icon: string }> = {
+  stripe: {
+    label: 'Stripe',
+    detail: 'Pay securely by card and supported digital wallets through Stripe Checkout.',
+    icon: 'credit_card',
+  },
   interac_etransfer: {
     label: 'Interac e-Transfer',
     detail: 'Send your e-Transfer to sales@techbridgestudio.ca after placing your order.',
