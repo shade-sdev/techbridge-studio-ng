@@ -227,6 +227,23 @@ export async function processStripeEvent(event: Stripe.Event): Promise<void> {
   }
 }
 
+export async function processStripeEventNotification(event: Stripe.V2.Core.EventNotification): Promise<void> {
+  switch (event.type) {
+    case 'v1.checkout.session.completed': {
+      const session = await event.fetchRelatedObject();
+      if (session.payment_status === 'paid' || session.payment_status === 'no_payment_required') await updatePaidOrder(session);
+      return;
+    }
+    case 'v1.checkout.session.async_payment_succeeded':
+      await updatePaidOrder(await event.fetchRelatedObject());
+      return;
+    case 'v1.checkout.session.async_payment_failed':
+    case 'v1.checkout.session.expired':
+      await expireOrder(await event.fetchRelatedObject());
+      return;
+  }
+}
+
 export function stripeClient(): Stripe {
   return stripe();
 }

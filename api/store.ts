@@ -10,7 +10,13 @@ import { getCustomerAuth, linkOrder } from './_customers.js';
 import { parseProvince } from './_canada.js';
 import { getPublishedPage, getSiteInfo } from './_site.js';
 import { CheckoutError, getOrderForCustomer, isUuid, parseItems, parsePlaceOrder, runCheckout } from './_checkout.js';
-import { createStripeCheckoutSession, processStripeEvent, stripeClient, stripePublishableKey } from './_stripe.js';
+import {
+  createStripeCheckoutSession,
+  processStripeEvent,
+  processStripeEventNotification,
+  stripeClient,
+  stripePublishableKey,
+} from './_stripe.js';
 import type Stripe from 'stripe';
 
 // max-age=0: browsers revalidate (so backoffice edits show up straight away); Vercel's CDN still caches for 30s.
@@ -117,21 +123,28 @@ async function handleStripeWebhook(req: VercelRequest, res: VercelResponse) {
     return res.status(503).json({ error: 'Stripe webhook is not configured.' });
   }
 
-  let event: Stripe.Event;
+  let event: { kind: 'snapshot'; value: Stripe.Event } | { kind: 'thin'; value: Stripe.V2.Core.EventNotification };
   try {
     const signature = req.headers['stripe-signature'];
     if (typeof signature !== 'string') return res.status(400).json({ error: 'Missing Stripe signature.' });
-    event = stripe.webhooks.constructEvent(await rawRequestBody(req), signature, signingSecret);
+    const rawBody = await rawRequestBody(req);
+    const payload: unknown = JSON.parse(rawBody.toString('utf8'));
+    const isThinEvent =
+      typeof payload === 'object' && payload !== null && 'object' in payload && payload.object === 'v2.core.event';
+    event = isThinEvent
+      ? { kind: 'thin', value: stripe.parseEventNotification(rawBody, signature, signingSecret) }
+      : { kind: 'snapshot', value: stripe.webhooks.constructEvent(rawBody, signature, signingSecret) };
   } catch (err) {
     console.error('Stripe webhook signature verification failed:', err);
     return res.status(400).json({ error: 'Invalid Stripe webhook signature.' });
   }
 
   try {
-    await processStripeEvent(event);
+    if (event.kind === 'thin') await processStripeEventNotification(event.value);
+    else await processStripeEvent(event.value);
     return res.status(200).json({ received: true });
   } catch (err) {
-    console.error(`Stripe webhook event ${event.id} could not be processed:`, err);
+    console.error('Stripe webhook event could not be processed:', err);
     return res.status(500).json({ error: 'Stripe event processing failed.' });
   }
 }
