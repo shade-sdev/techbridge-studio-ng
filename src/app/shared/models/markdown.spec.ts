@@ -1,4 +1,4 @@
-import { parseInline, parseMarkdown, safeHref } from './markdown';
+import { markdownFromEditable, parseInline, parseMarkdown, safeHref } from './markdown';
 import { fillPlaceholders, missingPlaceholders, placeholderValues } from './site.models';
 
 describe('parseMarkdown', () => {
@@ -14,6 +14,39 @@ describe('parseMarkdown', () => {
 
   it('treats a single # as text, not a heading', () => {
     expect(parseMarkdown('# Title')).toEqual([{ kind: 'p', inlines: [{ kind: 'text', text: '# Title' }] }]);
+  });
+
+  it('renders explicit hard line breaks while keeping ordinary newlines as spaces', () => {
+    expect(parseMarkdown('First  \nsecond\nthird  \nfourth')).toEqual([
+      {
+        kind: 'p',
+        inlines: [
+          { kind: 'text', text: 'First' },
+          { kind: 'break' },
+          { kind: 'text', text: 'second third' },
+          { kind: 'break' },
+          { kind: 'text', text: 'fourth' },
+        ],
+      },
+    ]);
+  });
+
+  it('renders italic and bold inline formatting', () => {
+    expect(parseInline('A *careful* and **important** detail')).toEqual([
+      { kind: 'text', text: 'A ' },
+      { kind: 'italic', text: 'careful' },
+      { kind: 'text', text: ' and ' },
+      { kind: 'strong', text: 'important' },
+      { kind: 'text', text: ' detail' },
+    ]);
+  });
+
+  it('applies alignment to headings, paragraphs and lists without emitting markers', () => {
+    expect(parseMarkdown(':::center\n## Features\n\n- Fast\n- Reliable\n:::\n\n:::right\nContact us\n:::')).toEqual([
+      { kind: 'h2', inlines: [{ kind: 'text', text: 'Features' }], align: 'center' },
+      { kind: 'ul', items: [[{ kind: 'text', text: 'Fast' }], [{ kind: 'text', text: 'Reliable' }]], align: 'center' },
+      { kind: 'p', inlines: [{ kind: 'text', text: 'Contact us' }], align: 'right' },
+    ]);
   });
 });
 
@@ -45,6 +78,25 @@ describe('safeHref', () => {
     expect(safeHref('mailto:a@b.ca')).toEqual({ href: 'mailto:a@b.ca', internal: false });
     expect(safeHref('data:text/html,x')).toBeNull();
     expect(safeHref('JAVASCRIPT:x')).toBeNull();
+  });
+});
+
+describe('markdownFromEditable', () => {
+  it('keeps visual formatting in the existing Markdown format', () => {
+    const root = document.createElement('div');
+    root.innerHTML =
+      '<app-rich-text><h2>Features</h2><p>Bold <strong>text</strong>, <em>clear</em>, <a href="https://shop.ca">learn</a><br>next</p><ul><li>Fast</li><li>Reliable</li></ul><p style="text-align: center;">Centered</p></app-rich-text>';
+
+    expect(markdownFromEditable(root)).toBe(
+      '## Features\n\nBold **text**, *clear*, [learn](https://shop.ca)  \nnext\n\n- Fast\n- Reliable\n\n:::center\nCentered\n:::',
+    );
+  });
+
+  it('does not preserve unsafe pasted link targets', () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<app-rich-text><p><a href="javascript:alert(1)">text</a></p></app-rich-text>';
+
+    expect(markdownFromEditable(root)).toBe('text');
   });
 });
 

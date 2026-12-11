@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { parseMarkdown } from '../../models/markdown';
+import { parseMarkdown, TextAlignment } from '../../models/markdown';
 
 /**
  * Renders information-page text (the Markdown subset in shared/models/markdown.ts) with plain
@@ -20,4 +20,15 @@ export class RichText {
   readonly headingLevel = input(2);
 
   protected readonly blocks = computed(() => parseMarkdown(this.source()));
+
+  protected alignClass(align: TextAlignment | undefined): string {
+    switch (align) {
+      case 'center':
+        return 'text-center';
+      case 'right':
+        return 'text-right';
+      default:
+        return align ? 'text-left' : '';
+    }
+  }
 }

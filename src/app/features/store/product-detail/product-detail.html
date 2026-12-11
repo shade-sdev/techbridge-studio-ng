@@ -97,7 +97,7 @@
         </div>
 
         @if (p.description || p.tagline) {
-          <p class="text-body-md text-pretty text-on-surface-variant">{{ p.description || p.tagline }}</p>
+          <app-rich-text [source]="p.description || p.tagline" class="text-body-md! text-on-surface-variant!" />
         }
       </div>
 

@@ -22,6 +22,7 @@ import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm
 import { ProductCard } from '../../store/product-card/product-card';
 import { ProductMediaField } from './product-media-field';
 import { ProductOptionsField } from './product-options-field';
+import { MarkdownEditor } from '../../../shared/components/markdown-editor/markdown-editor';
 import {
   COUNT_RE,
   MONEY_RE,
@@ -48,7 +49,7 @@ const STATUS_HINTS: Record<ProductStatus, string> = {
 /** Add (/admin/inventory/new) or edit (/admin/inventory/:id) a product. Viewers see it read-only. */
 @Component({
   selector: 'app-product-editor',
-  imports: [RouterLink, FormRoot, FormField, TextField, ProductCard, ProductMediaField, ProductOptionsField, ConfirmDialog],
+  imports: [RouterLink, FormRoot, FormField, TextField, ProductCard, ProductMediaField, ProductOptionsField, ConfirmDialog, MarkdownEditor],
   templateUrl: './product-editor.html',
   host: {
     class: 'flex flex-col gap-gutter-lg',

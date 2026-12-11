@@ -105,7 +105,7 @@
           [hint]="'Used in the product link. Leave blank to use: ' + (autoSlug() || 'generated from the name')"
         />
         <app-text-field [field]="productForm.tagline" label="Short summary" [required]="false" hint="One line shown on product cards." />
-        <app-text-field [field]="productForm.description" label="Description" [required]="false" [multiline]="true" [rows]="6" />
+        <app-markdown-editor [field]="productForm.description" [maxLength]="5000" [disabled]="readOnly()" />
       </section>
 
       <section aria-labelledby="pricing-title" class="glass-panel flex flex-col gap-gutter-lg rounded-lg p-gutter-lg sm:p-gutter-xl">

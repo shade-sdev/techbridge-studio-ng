@@ -1,0 +1,219 @@
+<div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+  <label for="product-description" class="text-label-md text-heading">Product description</label>
+  <button
+    type="button"
+    (click)="toggleSourceMode()"
+    [attr.aria-pressed]="sourceMode()"
+    class="focus-ring rounded-sm px-gutter-sm py-1 text-label-md text-primary hover:underline"
+  >
+    {{ sourceMode() ? 'Visual editor' : 'Edit Markdown source' }}
+  </button>
+</div>
+
+@if (!sourceMode()) {
+  <div #editorShell (focusout)="onEditorFocusOut($event)" class="flex flex-col gap-gutter-sm">
+    <div role="toolbar" aria-label="Text formatting" class="flex flex-wrap gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-low p-gutter-xs">
+      <button
+        type="button"
+        (mousedown)="preserveEditorFocus($event)"
+        (click)="formatHeading(2)"
+        aria-label="Heading"
+        title="Heading"
+        class="focus-ring inline-flex min-h-10 items-center gap-gutter-xs rounded-sm px-gutter-sm text-label-md text-heading hover:bg-surface-container-high"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">title</span>Heading
+      </button>
+      <button
+        type="button"
+        (mousedown)="preserveEditorFocus($event)"
+        (click)="formatHeading(3)"
+        aria-label="Subheading"
+        title="Subheading"
+        class="focus-ring inline-flex min-h-10 items-center gap-gutter-xs rounded-sm px-gutter-sm text-label-md text-heading hover:bg-surface-container-high"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">format_h3</span>Subheading
+      </button>
+      <button
+        type="button"
+        (mousedown)="preserveEditorFocus($event)"
+        (click)="formatParagraph()"
+        aria-label="Normal text"
+        title="Normal text"
+        class="focus-ring inline-flex min-h-10 items-center gap-gutter-xs rounded-sm px-gutter-sm text-label-md text-heading hover:bg-surface-container-high"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">notes</span>Normal text
+      </button>
+      <span class="mx-gutter-xs self-center border-l border-outline-variant" aria-hidden="true"></span>
+      <button
+        type="button"
+        (mousedown)="preserveEditorFocus($event)"
+        (click)="formatInline('bold')"
+        [attr.aria-pressed]="formatState().bold"
+        [class.bg-surface-container-high]="formatState().bold"
+        aria-label="Bold"
+        title="Bold"
+        class="focus-ring inline-flex size-10 items-center justify-center rounded-sm text-heading hover:bg-surface-container-high"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">format_bold</span>
+      </button>
+      <button
+        type="button"
+        (mousedown)="preserveEditorFocus($event)"
+        (click)="formatInline('italic')"
+        [attr.aria-pressed]="formatState().italic"
+        [class.bg-surface-container-high]="formatState().italic"
+        aria-label="Italic"
+        title="Italic"
+        class="focus-ring inline-flex size-10 items-center justify-center rounded-sm text-heading hover:bg-surface-container-high"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">format_italic</span>
+      </button>
+      <button
+        type="button"
+        (mousedown)="preserveEditorFocus($event)"
+        (click)="formatList('unordered')"
+        [attr.aria-pressed]="formatState().unorderedList"
+        [class.bg-surface-container-high]="formatState().unorderedList"
+        aria-label="Bulleted list"
+        title="Bulleted list"
+        class="focus-ring inline-flex size-10 items-center justify-center rounded-sm text-heading hover:bg-surface-container-high"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">format_list_bulleted</span>
+      </button>
+      <button
+        type="button"
+        (mousedown)="preserveEditorFocus($event)"
+        (click)="formatList('ordered')"
+        [attr.aria-pressed]="formatState().orderedList"
+        [class.bg-surface-container-high]="formatState().orderedList"
+        aria-label="Numbered list"
+        title="Numbered list"
+        class="focus-ring inline-flex size-10 items-center justify-center rounded-sm text-heading hover:bg-surface-container-high"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">format_list_numbered</span>
+      </button>
+      <button
+        type="button"
+        (mousedown)="preserveEditorFocus($event)"
+        (click)="openLinkForm()"
+        aria-label="Insert link"
+        title="Insert link"
+        class="focus-ring inline-flex size-10 items-center justify-center rounded-sm text-heading hover:bg-surface-container-high"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">link</span>
+      </button>
+      <span class="mx-gutter-xs self-center border-l border-outline-variant" aria-hidden="true"></span>
+      <button
+        type="button"
+        (mousedown)="preserveEditorFocus($event)"
+        (click)="insertLineBreak()"
+        aria-label="Insert line break"
+        title="Insert line break"
+        class="focus-ring inline-flex size-10 items-center justify-center rounded-sm text-heading hover:bg-surface-container-high"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">keyboard_return</span>
+      </button>
+      <button
+        type="button"
+        (mousedown)="preserveEditorFocus($event)"
+        (click)="formatAlignment('left')"
+        aria-label="Align left"
+        title="Align left"
+        class="focus-ring inline-flex size-10 items-center justify-center rounded-sm text-heading hover:bg-surface-container-high"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">format_align_left</span>
+      </button>
+      <button
+        type="button"
+        (mousedown)="preserveEditorFocus($event)"
+        (click)="formatAlignment('center')"
+        aria-label="Align center"
+        title="Align center"
+        class="focus-ring inline-flex size-10 items-center justify-center rounded-sm text-heading hover:bg-surface-container-high"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">format_align_center</span>
+      </button>
+      <button
+        type="button"
+        (mousedown)="preserveEditorFocus($event)"
+        (click)="formatAlignment('right')"
+        aria-label="Align right"
+        title="Align right"
+        class="focus-ring inline-flex size-10 items-center justify-center rounded-sm text-heading hover:bg-surface-container-high"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">format_align_right</span>
+      </button>
+    </div>
+
+    @if (showLinkForm()) {
+      <form class="flex flex-wrap items-end gap-gutter-sm rounded-md border border-outline-variant bg-surface-container-low p-gutter-sm" (submit)="$event.preventDefault(); applyLink(linkAddress.value)">
+        <div class="flex min-w-48 flex-1 flex-col gap-gutter-xs">
+          <label for="description-link-address" class="text-label-md text-heading">Link address</label>
+          <input
+            #linkAddress
+            id="description-link-address"
+            type="text"
+            autocomplete="url"
+            placeholder="https://example.com"
+            aria-describedby="description-link-help"
+            class="w-full rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-sm py-2 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+          />
+          <p id="description-link-help" class="text-body-sm text-on-surface-variant">Select text first, or a “link text” placeholder will be added.</p>
+        </div>
+        <button type="submit" class="focus-ring min-h-10 rounded-full bg-primary px-gutter-md text-label-md text-on-primary hover:bg-primary/90">Apply link</button>
+        <button type="button" (click)="cancelLink()" class="focus-ring min-h-10 rounded-full px-gutter-md text-label-md text-primary hover:bg-surface-container-high">Cancel</button>
+        @if (linkError()) {
+          <p role="alert" class="w-full text-body-sm text-error">{{ linkError() }}</p>
+        }
+      </form>
+    }
+
+    <div class="relative">
+      <div
+        #editor
+        id="product-description"
+        role="textbox"
+        aria-multiline="true"
+        aria-label="Product description"
+        aria-placeholder="Click to start writing your product description"
+        aria-describedby="product-description-help"
+        [attr.contenteditable]="disabled() ? 'false' : 'true'"
+        [attr.aria-disabled]="disabled()"
+        [attr.aria-invalid]="field()().touched() && field()().invalid()"
+        (input)="onEditorInput()"
+        (keyup)="saveSelection()"
+        (mouseup)="saveSelection()"
+        (blur)="saveSelection()"
+        (click)="preventLinkNavigation($event)"
+        class="min-h-72 w-full resize-y overflow-y-auto rounded-md border border-outline-variant bg-surface-container-lowest/80 px-gutter-md py-gutter-sm text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none [&_h2]:my-gutter-sm [&_h2]:font-headline [&_h2]:text-title-lg [&_h3]:my-gutter-sm [&_h3]:font-headline [&_h3]:text-title-md [&_ul]:my-gutter-sm [&_ul]:list-disc [&_ul]:pl-gutter-lg [&_ol]:my-gutter-sm [&_ol]:list-decimal [&_ol]:pl-gutter-lg [&_a]:text-primary [&_a]:underline [&_strong]:font-semibold"
+      >
+        @if (field()().value()) {
+          <app-rich-text [source]="field()().value()" class="text-body-md!" />
+        }
+      </div>
+      @if (showPlaceholder()) {
+        <p class="pointer-events-none absolute left-gutter-md top-gutter-sm text-body-md text-on-surface-variant">
+          Click to start writing your product description…
+        </p>
+      }
+    </div>
+  </div>
+} @else {
+  <label for="product-description-source" class="text-label-md text-heading">Markdown source</label>
+  <textarea
+    id="product-description-source"
+    [formField]="field()"
+    rows="14"
+    [attr.aria-invalid]="field()().touched() && field()().invalid()"
+    [attr.aria-describedby]="field()().touched() && field()().invalid() ? 'product-description-help product-description-error' : 'product-description-help'"
+    class="w-full resize-y rounded-md border border-outline-variant bg-surface-container-lowest/80 px-gutter-md py-3 font-mono text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none disabled:opacity-70"
+  ></textarea>
+}
+
+<p id="product-description-help" class="text-body-sm text-on-surface-variant">
+  Click where you want to type. Formatting applies to selected text or stays active as you continue typing. Press Enter for a paragraph or Shift+Enter for a line break.
+  <span class="ml-gutter-xs whitespace-nowrap">{{ characterCount() }} / {{ maxLength() }} characters</span>
+</p>
+@if (field()().touched() && field()().invalid()) {
+  <p id="product-description-error" class="text-body-sm text-error">{{ field()().errors()[0]?.message }}</p>
+}

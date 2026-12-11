@@ -4,6 +4,12 @@
       @case ('strong') {
         <strong class="font-semibold text-heading">{{ part.text }}</strong>
       }
+      @case ('italic') {
+        <em>{{ part.text }}</em>
+      }
+      @case ('break') {
+        <br />
+      }
       @case ('link') {
         @if (part.internal) {
           <a [routerLink]="part.href" class="focus-ring rounded-sm text-primary underline underline-offset-2 hover:no-underline">{{ part.text }}</a>
@@ -22,42 +28,42 @@
   @switch (block.kind) {
     @case ('h2') {
       @if (headingLevel() === 2) {
-        <h2 class="mt-gutter-md font-headline text-headline-sm text-heading">
+        <h2 [class]="alignClass(block.align) + ' mt-gutter-md font-headline text-headline-sm text-heading'">
           <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: block.inlines }" />
         </h2>
       } @else {
-        <p role="heading" [attr.aria-level]="headingLevel()" class="mt-gutter-md font-headline text-headline-sm text-heading">
+        <p role="heading" [attr.aria-level]="headingLevel()" [class]="alignClass(block.align) + ' mt-gutter-md font-headline text-headline-sm text-heading'">
           <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: block.inlines }" />
         </p>
       }
     }
     @case ('h3') {
       @if (headingLevel() === 2) {
-        <h3 class="mt-gutter-sm text-title-lg text-heading">
+        <h3 [class]="alignClass(block.align) + ' mt-gutter-sm text-title-lg text-heading'">
           <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: block.inlines }" />
         </h3>
       } @else {
-        <p role="heading" [attr.aria-level]="headingLevel() + 1" class="mt-gutter-sm text-title-lg text-heading">
+        <p role="heading" [attr.aria-level]="headingLevel() + 1" [class]="alignClass(block.align) + ' mt-gutter-sm text-title-lg text-heading'">
           <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: block.inlines }" />
         </p>
       }
     }
     @case ('ul') {
-      <ul class="flex list-disc flex-col gap-gutter-sm pl-gutter-lg marker:text-on-surface-variant">
+      <ul [class]="alignClass(block.align) + ' flex list-disc flex-col gap-gutter-sm pl-gutter-lg marker:text-on-surface-variant'">
         @for (item of block.items; track $index) {
           <li><ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: item }" /></li>
         }
       </ul>
     }
     @case ('ol') {
-      <ol class="flex list-decimal flex-col gap-gutter-sm pl-gutter-lg marker:text-on-surface-variant">
+      <ol [class]="alignClass(block.align) + ' flex list-decimal flex-col gap-gutter-sm pl-gutter-lg marker:text-on-surface-variant'">
         @for (item of block.items; track $index) {
           <li><ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: item }" /></li>
         }
       </ol>
     }
     @default {
-      <p class="text-pretty">
+      <p [class]="alignClass(block.align) + ' text-pretty'">
         <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: block.inlines }" />
       </p>
     }

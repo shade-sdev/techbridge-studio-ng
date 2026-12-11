@@ -15,11 +15,12 @@ import { ProductDetail as Product } from '../../../shared/models/catalog.models'
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { ProductVisual } from '../../../shared/components/product-visual/product-visual';
 import { StockBadge } from '../../../shared/components/stock-badge/stock-badge';
+import { RichText } from '../../../shared/components/rich-text/rich-text';
 
 /** /products/:slug — the slug route param arrives as an input (withComponentInputBinding). */
 @Component({
   selector: 'app-product-detail',
-  imports: [RouterLink, NgTemplateOutlet, MoneyPipe, ProductVisual, StockBadge],
+  imports: [RouterLink, NgTemplateOutlet, MoneyPipe, ProductVisual, StockBadge, RichText],
   templateUrl: './product-detail.html',
   host: { class: 'flex flex-col gap-gutter-xl' },
 })
